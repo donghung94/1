@@ -216,6 +216,14 @@ border-bottom:2px solid rgba(14,107,92,.35); border-radius:2px; line-height:inhe
 }
 .word-btn:active{background:var(--teal-soft)}
 .word-btn.saved{color:var(--accent-ink); border-bottom-color:rgba(200,16,46,.4)}
+.ktok{border-radius:5px; padding:0 1px; transition:background-color .18s ease, color .18s ease, box-shadow .18s ease}
+.ktok ruby rt{transition:color .18s ease}
+.ktok.done{color:#B4233A}
+.ktok.done ruby rt{color:#B4233A}
+.ktok.now{background:var(--accent-soft); color:var(--accent); font-weight:800; box-shadow:inset 0 -2px 0 rgba(200,16,46,.55)}
+.ktok.now ruby rt{color:var(--accent); font-weight:800}
+button.ktok.now{border-bottom-color:var(--accent)}
+@media(prefers-reduced-motion:reduce){.ktok{transition:none}}
 .s-tr{font-size:13px; line-height:1.45; color:var(--ink2); margin-top:2px}
 .s-actions{display:flex; gap:6px; margin-top:7px; flex-wrap:wrap}
 .mini-btn{min-height:30px; padding:0 10px; border-radius:999px; border:1px solid var(--line); background:var(--surface); font-size:11.5px; font-weight:700; color:var(--ink2); display:inline-flex; align-items:center; gap:5px}
@@ -661,7 +669,7 @@ playerRetry: "Thử tải lại", openOnYouTube: "Mở trên YouTube ↗",
 ttsToast: "Đang đọc câu mẫu bằng giọng máy",
 micDenied: "Micro chưa được cấp quyền trong khung xem này nên chưa chấm shadowing được. Bạn vẫn dùng được Phụ đề, Chính tả (gõ tay) và Điền từ.",
 subTitle: "Phụ đề & giải thích", followLabel: "Tự cuộn theo video",
-learnHint: "Mẹo: bấm vào một câu để video nhảy tới đúng đoạn đó. Bấm vào từ được gạch chân màu xanh để xem nghĩa, cách đọc và lưu vào sổ từ.",
+learnHint: "Mẹo: khi video phát, chữ tô đỏ chạy theo từng từ đang đọc. Bấm vào một câu để nhảy tới đúng đoạn, bấm vào từ gạch chân để xem nghĩa, và mở “Giải thích câu” dưới mỗi câu để xem ngữ pháp.",
 grammarBtn: "Giải thích câu", grammarTitle: "Giải thích câu",
 vocabTitle: "Sổ từ của tôi",
 vocabEmptyTitle: "Chưa có từ nào được lưu",
@@ -721,7 +729,7 @@ playerRetry: "Try again", openOnYouTube: "Open on YouTube ↗",
 ttsToast: "Reading the sentence with the device voice",
 micDenied: "Microphone access isn't available in this viewer, so shadowing can't be scored here. Subtitles, Dictation (typing) and Fill-in still work.",
 subTitle: "Subtitles & explanations", followLabel: "Auto-scrolls with video",
-learnHint: "Tip: tap a sentence to jump the video to that exact moment. Tap a teal underlined word to see its meaning, reading, and save it to your notebook.",
+learnHint: "Tip: as the video plays, each word lights up in red as it is spoken. Tap a sentence to jump to that moment, tap an underlined word for its meaning, and open the sentence explanation under any sentence for its grammar.",
 grammarBtn: "Sentence explanation", grammarTitle: "Sentence explanation",
 vocabTitle: "My word notebook",
 vocabEmptyTitle: "No saved words yet",
@@ -788,51 +796,156 @@ denkigatsuku:{surface:"電気がつき", dict:"電気がつく", reading:"でん
 var SENTENCES = [
 {start:1.54, end:3.97, jp:"こんにちは！Nihongo-LearningのYutaです。",
 vi:"Xin chào! Mình là Yuta của kênh Nihongo-Learning.", en:"Hello! I'm Yuta from Nihongo-Learning.",
-words:["konnichiwa"]},
+words:["konnichiwa"],
+grammarVi:"Câu chào cơ bản. 「です」 ở cuối là kết câu lịch sự, tương đương “ạ/là” trong tiếng Việt trang trọng.",
+grammarEn:"A basic greeting. です at the end is the polite sentence ending."},
 {start:3.97, end:10.74, jp:"今回の動画では、公園で皆さんに日本語を教えたいと思います。",
 vi:"Trong video lần này, mình sẽ dạy tiếng Nhật cho mọi người tại công viên.", en:"In this video, I'll teach you Japanese at the park.",
 words:["konkai","douga","kouen","oshieru"],
-grammarVi:"Mẫu 「〜たいと思います」 = “mình muốn / mình sẽ (làm gì đó)” — cách nói ý định lịch sự.",
-grammarEn:"The pattern 「〜tai to omoimasu」 = “I want to / I will (do something)” — a polite way to state an intention."},
+grammarVi:"Mẫu 「〜たいと思います」 = “mình muốn / mình sẽ làm...” — cách nói ý định lịch sự, hay gặp khi giới thiệu nội dung video.",
+grammarEn:"The pattern 〜たいと思います means “I think I'd like to / I'm going to...” — a polite way to state an intention."},
 {start:10.74, end:13.22, jp:"それじゃ、レッツゴー！",
-vi:"Vậy thì, đi thôi!", en:"Well then, let's go!", words:[]},
+vi:"Vậy thì, đi thôi!", en:"Well then, let's go!", words:[],
+grammarVi:"それじゃ = “vậy thì” để chuyển ý; レッツゴー là từ mượn tiếng Anh “let's go” — câu hiệu lệnh bắt đầu.",
+grammarEn:"それじゃ means “well then” and switches the topic; レッツゴー is borrowed from English “let's go”."},
 {start:19.26, end:24.85, jp:"これは何ですか？",
-vi:"Đây là cái gì?", en:"What is this?", words:["nan"]},
+vi:"Đây là cái gì?", en:"What is this?", words:["nan"],
+grammarVi:"Mẫu hỏi đồ vật kinh điển: これは何ですか？ = “Đây là cái gì?” — は là trợ từ chủ đề (đọc là “wa”), か ở cuối biến câu thành câu hỏi.",
+grammarEn:"The classic object question: これは何ですか？ = “What is this?” — は marks the topic (read “wa”), and か at the end makes it a question."},
 {start:24.85, end:30.50, jp:"これは花です。",
-vi:"Đây là hoa.", en:"This is a flower.", words:["hana"]},
+vi:"Đây là hoa.", en:"This is a flower.", words:["hana"],
+grammarVi:"Mẫu câu nền tảng nhất của tiếng Nhật: これは〜です = “Đây là ~”. です tương đương “là”.",
+grammarEn:"The most basic Japanese pattern: これは〜です = “This is ~”. です works like “is”."},
 {start:30.50, end:39.94, jp:"これは黄色の花です。",
-vi:"Đây là bông hoa màu vàng.", en:"This is a yellow flower.", words:["kiiro","hana"]},
+vi:"Đây là bông hoa màu vàng.", en:"This is a yellow flower.", words:["kiiro","hana"],
+grammarVi:"Tên màu đứng trước danh từ để bổ nghĩa: 黄色の花 = “bông hoa màu vàng” — の nối phần bổ nghĩa với danh từ.",
+grammarEn:"A color can modify a noun in front of it: 黄色の花 = “a yellow flower” — の links the modifier to the noun."},
 {start:39.94, end:47.56, jp:"葉っぱは緑色です。",
-vi:"Lá có màu xanh lá.", en:"The leaves are green.", words:["happa","midoriiro"]},
+vi:"Lá có màu xanh lá.", en:"The leaves are green.", words:["happa","midoriiro"],
+grammarVi:"Chủ đề của câu là 葉っぱ (lá). 緑色 là TÊN của màu (màu xanh lá), khác với tính từ màu đứng trước danh từ.",
+grammarEn:"The topic is 葉っぱ (leaves). 緑色 is the NAME of the color (green), used here as the sentence's description."},
 {start:47.56, end:52.25, jp:"これはタンポポです。",
-vi:"Đây là hoa bồ công anh.", en:"This is a dandelion.", words:["tanpopo"]},
+vi:"Đây là hoa bồ công anh.", en:"This is a dandelion.", words:["tanpopo"],
+grammarVi:"タンポポ (bồ công anh) viết bằng katakana — tên loài cây/động vật trong tiếng Nhật thường viết katakana.",
+grammarEn:"タンポポ (dandelion) is written in katakana — plant and animal names are often written in katakana in Japanese."},
 {start:52.25, end:60.54, jp:"タンポポがたくさんあります。",
-vi:"Có rất nhiều bồ công anh.", en:"There are many dandelions.", words:["tanpopo","takusan","arimasu"]},
+vi:"Có rất nhiều bồ công anh.", en:"There are many dandelions.", words:["tanpopo","takusan","arimasu"],
+grammarVi:"あります = “có/tồn tại” dùng cho VẬT và cây cối (với người/động vật thì dùng います). たくさん = “nhiều”.",
+grammarEn:"あります means “there is/are” for THINGS and plants (for people/animals use います). たくさん = “many/a lot”."},
 {start:60.54, end:68.19, jp:"今日は天気が良いです。",
-vi:"Hôm nay thời tiết đẹp.", en:"The weather is nice today.", words:["kyou","tenki","yoi"]},
+vi:"Hôm nay thời tiết đẹp.", en:"The weather is nice today.", words:["kyou","tenki","yoi"],
+grammarVi:"天気が良い là cụm cố định nghĩa “thời tiết đẹp/tốt” — tính từ 良い (tốt) đi với が.",
+grammarEn:"天気が良い is the set phrase for “the weather is good/nice” — the adjective 良い (good) pairs with が."},
 {start:68.19, end:74.11, jp:"雲があります。白い雲があります。",
-vi:"Có mây. Có những đám mây trắng.", en:"There are clouds. There are white clouds.", words:["kumo","arimasu","shiroi"]},
+vi:"Có mây. Có những đám mây trắng.", en:"There are clouds. There are white clouds.", words:["kumo","arimasu","shiroi"],
+grammarVi:"Câu lặp lại mẫu 〜があります hai lần để mô tả cảnh. 白い là tính từ màu “trắng” đứng TRƯỚC danh từ 雲 (mây).",
+grammarEn:"The 〜があります pattern repeats to describe the scene. 白い (white) is an adjective placed BEFORE the noun 雲 (cloud)."},
 {start:74.11, end:80.40, jp:"でも、今日は晴れです。",
-vi:"Nhưng hôm nay trời nắng đẹp.", en:"But today it's sunny.", words:["kyou","hare"]},
+vi:"Nhưng hôm nay trời nắng đẹp.", en:"But today it's sunny.", words:["kyou","hare"],
+grammarVi:"でも = “nhưng / tuy vậy” đứng đầu câu để nối ý tương phản nhẹ. 晴れ là danh từ chỉ “trời quang/nắng đẹp”.",
+grammarEn:"でも means “but / still” at the start of a sentence for a soft contrast. 晴れ is the noun for clear, sunny weather."},
 {start:80.40, end:89.67, jp:"天気が良くて、暖かいです。今日は暖かいです。",
 vi:"Thời tiết đẹp và ấm áp. Hôm nay ấm áp.", en:"The weather is nice and warm. It's warm today.",
 words:["tenki","atatakai","kyou"],
-grammarVi:"「〜て」 nối hai tính từ: “đẹp VÀ ấm áp”.",
-grammarEn:"The 「〜te」 form connects two adjectives: “nice AND warm”."},
+grammarVi:"Thể 〜て của tính từ (良くて) dùng để NỐI hai tính từ: “đẹp VÀ ấm áp” — thay cho dấu phẩy liệt kê.",
+grammarEn:"The 〜て form of an adjective (良くて) JOINS two adjectives: “nice AND warm” — instead of listing them with commas."},
 {start:89.67, end:98.57, jp:"これはベンチです。",
-vi:"Đây là ghế băng.", en:"This is a bench.", words:["bench"]},
+vi:"Đây là ghế băng.", en:"This is a bench.", words:["bench"],
+grammarVi:"ベンチ là từ mượn tiếng Anh “bench” viết katakana — tiếng Nhật mượn rất nhiều từ tiếng Anh cho đồ vật hiện đại.",
+grammarEn:"ベンチ is borrowed from English “bench” and written in katakana — Japanese borrows many English words for modern objects."},
 {start:98.57, end:106.37, jp:"ベンチに座ります。",
-vi:"(Mình) ngồi lên ghế băng.", en:"I sit on the bench.", words:["bench","suwaru"]},
+vi:"(Mình) ngồi lên ghế băng.", en:"I sit on the bench.", words:["bench","suwaru"],
+grammarVi:"Trợ từ に chỉ ĐÍCH của hành động (ngồi lên đâu). 座ります là thể lịch sự của động từ 座る (ngồi).",
+grammarEn:"The particle に marks the TARGET of the action (sit on what). 座ります is the polite form of the verb 座る (to sit)."},
 {start:106.37, end:114.98, jp:"このベンチは茶色です。",
-vi:"Ghế băng này màu nâu.", en:"This bench is brown.", words:["bench","chairo"]},
+vi:"Ghế băng này màu nâu.", en:"This bench is brown.", words:["bench","chairo"],
+grammarVi:"この = “này” — phải đứng kèm danh từ ngay sau nó (このベンチ = ghế băng này), khác これ (đứng một mình). 茶色 = màu nâu, gốc là “màu trà”.",
+grammarEn:"この means “this” and must come with a noun right after it (このベンチ = this bench), unlike これ which stands alone. 茶色 = brown, literally “tea color”."},
 {start:117.41, end:123.30, jp:"これは電灯です。",
-vi:"Đây là đèn đường.", en:"This is a street light.", words:["dentou"]},
+vi:"Đây là đèn đường.", en:"This is a street light.", words:["dentou"],
+grammarVi:"電灯 ghép từ 電 (điện) + 灯 (đèn) = đèn điện/đèn đường — ghép chữ Hán là cách tiếng Nhật tạo từ mới.",
+grammarEn:"電灯 combines 電 (electricity) + 灯 (lamp) = electric/street light — kanji compounds are how Japanese builds new words."},
 {start:123.30, end:133.21, jp:"電灯は、暗くなると電気がつきます。",
 vi:"Đèn đường sẽ bật sáng khi trời tối.", en:"The street light turns on when it gets dark.",
 words:["dentou","kurai","denkigatsuku"],
-grammarVi:"Mẫu 「〜と」 ở đây nghĩa là “khi… thì…” (điều kiện tất yếu).",
-grammarEn:"The pattern 「〜to」 here means “when…, then…” (an inevitable condition)."}
+grammarVi:"Mẫu 「〜と」 ở đây nghĩa là “khi... thì...” chỉ kết quả tất yếu: trời tối THÌ đèn tự bật. 暗くなる = “trở nên tối”.",
+grammarEn:"Here 〜と means “when..., then...” for an automatic result: when it gets dark, the light turns on. 暗くなる = “to become dark”."}
 ];
+
+/* ================= Word tokens per sentence (karaoke) =================
+   Each token: [surface, reading ("" = no furigana), vocabId ("" = not tappable)].
+   Punctuation is kept as its own token so the tokens rebuild the full sentence. */
+var TOKENS = [
+[["こんにちは","","konnichiwa"],["！","",""],["Nihongo-Learning","",""],["の","",""],["Yuta","",""],["です","",""],["。","",""]],
+[["今回","こんかい","konkai"],["の","",""],["動画","どうが","douga"],["では","",""],["、","",""],["公園","こうえん","kouen"],["で","",""],["皆さん","みなさん",""],["に","",""],["日本語","にほんご",""],["を","",""],["教えたい","おしえたい","oshieru"],["と","",""],["思います","おもいます",""],["。","",""]],
+[["それじゃ","",""],["、","",""],["レッツゴー","",""],["！","",""]],
+[["これ","",""],["は","",""],["何","なん","nan"],["です","",""],["か","",""],["？","",""]],
+[["これ","",""],["は","",""],["花","はな","hana"],["です","",""],["。","",""]],
+[["これ","",""],["は","",""],["黄色","きいろ","kiiro"],["の","",""],["花","はな","hana"],["です","",""],["。","",""]],
+[["葉っぱ","はっぱ","happa"],["は","",""],["緑色","みどりいろ","midoriiro"],["です","",""],["。","",""]],
+[["これ","",""],["は","",""],["タンポポ","","tanpopo"],["です","",""],["。","",""]],
+[["タンポポ","","tanpopo"],["が","",""],["たくさん","","takusan"],["あります","","arimasu"],["。","",""]],
+[["今日","きょう","kyou"],["は","",""],["天気","てんき","tenki"],["が","",""],["良い","よい","yoi"],["です","",""],["。","",""]],
+[["雲","くも","kumo"],["が","",""],["あります","","arimasu"],["。","",""],["白い","しろい","shiroi"],["雲","くも","kumo"],["が","",""],["あります","","arimasu"],["。","",""]],
+[["でも","",""],["、","",""],["今日","きょう","kyou"],["は","",""],["晴れ","はれ","hare"],["です","",""],["。","",""]],
+[["天気","てんき","tenki"],["が","",""],["良くて","よくて",""],["、","",""],["暖かい","あたたかい","atatakai"],["です","",""],["。","",""],["今日","きょう","kyou"],["は","",""],["暖かい","あたたかい","atatakai"],["です","",""],["。","",""]],
+[["これ","",""],["は","",""],["ベンチ","","bench"],["です","",""],["。","",""]],
+[["ベンチ","","bench"],["に","",""],["座ります","すわります","suwaru"],["。","",""]],
+[["この","",""],["ベンチ","","bench"],["は","",""],["茶色","ちゃいろ","chairo"],["です","",""],["。","",""]],
+[["これ","",""],["は","",""],["電灯","でんとう","dentou"],["です","",""],["。","",""]],
+[["電灯","でんとう","dentou"],["は","",""],["、","",""],["暗く","くらく","kurai"],["なると","",""],["電気","でんき",""],["が","",""],["つきます","",""],["。","",""]]
+];
+/* Per-token timings: the channel subtitles only carry sentence timings, so each
+   token's slice of its sentence is proportional to its character length. */
+var TOKEN_TIMES = [];
+(function(){
+for (var si = 0; si < SENTENCES.length; si++){
+var toks = TOKENS[si] || [], total = 0, ti;
+for (ti = 0; ti < toks.length; ti++) total += Math.max(1, toks[ti][0].length);
+var dur = SENTENCES[si].end - SENTENCES[si].start, acc = SENTENCES[si].start, arr = [];
+for (ti = 0; ti < toks.length; ti++){
+var w = Math.max(1, toks[ti][0].length) / (total || 1);
+arr.push({start: acc, end: acc + dur * w});
+acc += dur * w;
+}
+TOKEN_TIMES.push(arr);
+}
+})();
+/* Karaoke state + painter: .now = word being spoken (vermillion on pale pink),
+   .done = words already spoken (kept in a softer vermillion). */
+var karaSentence = -1, karaToken = -2;
+function clearKaraIn(selector){
+var els = document.querySelectorAll(selector);
+for (var i = 0; i < els.length; i++){ els[i].classList.remove("now"); els[i].classList.remove("done"); }
+}
+function paintKaraIn(selector, tokIdx){
+var els = document.querySelectorAll(selector);
+for (var i = 0; i < els.length; i++){
+els[i].classList.toggle("now", i === tokIdx);
+els[i].classList.toggle("done", tokIdx >= 0 && i < tokIdx);
+}
+}
+function setKaraoke(sIdx, tokIdx){
+if (sIdx === karaSentence && tokIdx === karaToken) return;
+if (karaSentence >= 0 && karaSentence !== sIdx){
+clearKaraIn("#sent-" + karaSentence + " .ktok");
+clearKaraIn("#shadow-jp .ktok");
+}
+karaSentence = sIdx; karaToken = tokIdx;
+if (sIdx < 0) return;
+paintKaraIn("#sent-" + sIdx + " .ktok", tokIdx);
+if (typeof shadowIdx !== "undefined" && shadowIdx === sIdx) paintKaraIn("#shadow-jp .ktok", tokIdx);
+}
+function karaokeForTime(sIdx, now){
+var times = TOKEN_TIMES[sIdx];
+if (!times || !times.length){ setKaraoke(sIdx, -1); return; }
+if (now < SENTENCES[sIdx].start){ setKaraoke(sIdx, -1); return; }
+if (now >= SENTENCES[sIdx].end){ setKaraoke(sIdx, times.length); return; }
+for (var i = 0; i < times.length; i++){
+if (now >= times[i].start && now < times[i].end){ setKaraoke(sIdx, i); return; }
+}
+setKaraoke(sIdx, times.length - 1);
+}
 var VIDEO_ID = "rjmKQ-fjnyQ";
 
 /* ================= State ================= */
@@ -897,35 +1010,18 @@ function rubyHTML(text, reading){
 if (!reading) return esc(text);
 return "<ruby>" + esc(text) + "<rt>" + esc(reading) + "</rt></ruby>";
 }
-function buildJpHTML(sentence){
-/* Longest surfaces first to avoid partial overlaps */
-var entries = [];
-for (var i=0;i<sentence.words.length;i++){
-var id = sentence.words[i], v = VOCAB[id];
-if (v) entries.push({id:id, surface:v.surface, sReading:v.sReading});
-}
-entries.sort(function(a,b){ return b.surface.length - a.surface.length;});
-var jp = sentence.jp, out = "", pos = 0;
-while (pos < jp.length){
-var matched = null, matchAt = -1;
-for (var e=0;e<entries.length;e++){
-var idx = jp.indexOf(entries[e].surface, pos);
-if (idx === pos){ matched = entries[e]; matchAt = idx; break;}
-}
-if (matched){
-var savedCls = savedWords[matched.id]? " saved": "";
-out += '<button type="button" class="word-btn jp' + savedCls + '" data-word="' + matched.id + '">' +
-rubyHTML(matched.surface, matched.sReading) + "</button>";
-pos += matched.surface.length;
+function buildJpHTML(sentence, sIdx){
+var toks = (typeof sIdx === "number" && TOKENS[sIdx])? TOKENS[sIdx]: null;
+if (!toks) return '<span class="plain">' + esc(sentence.jp) + "</span>";
+var out = "";
+for (var i = 0; i < toks.length; i++){
+var tx = toks[i][0], rd = toks[i][1], vid = toks[i][2];
+var inner = (rd && rd!== tx)? rubyHTML(tx, rd): esc(tx);
+if (vid){
+var savedCls = savedWords[vid]? " saved": "";
+out += '<button type="button" class="word-btn jp ktok' + savedCls + '" data-word="' + vid + '" data-tok="' + i + '">' + inner + "</button>";
 } else {
-/* advance one char, but check if a vocab starts later in this plain run */
-var nextPos = jp.length;
-for (var e2=0;e2<entries.length;e2++){
-var idx2 = jp.indexOf(entries[e2].surface, pos);
-if (idx2!== -1 && idx2 < nextPos) nextPos = idx2;
-}
-out += '<span class="plain">' + esc(jp.slice(pos, nextPos)) + "</span>";
-pos = nextPos;
+out += '<span class="ktok" data-tok="' + i + '">' + inner + "</span>";
 }
 }
 return out;
@@ -938,7 +1034,7 @@ for (var i=0;i<SENTENCES.length;i++){
 var s = SENTENCES[i];
 html += '<div class="sentence' + (i===activeIdx? " active": "") + '" id="sent-' + i + '" data-idx="' + i + '" role="button" tabindex="0" aria-label="Sentence ' + (i+1) + '">';
 html += '<div class="s-time"><span class="dot"></span>' + fmtTime(s.start) + " · " + (i+1) + "/18</div>";
-html += '<div class="s-jp jp">' + buildJpHTML(s) + "</div>";
+html += '<div class="s-jp jp">' + buildJpHTML(s, i) + "</div>";
 html += '<div class="s-tr">' + esc(nativeLang === "vi"? s.vi: s.en) + "</div>";
 var grammar = nativeLang === "vi"? s.grammarVi: s.grammarEn;
 if (grammar){
@@ -1003,7 +1099,7 @@ var s = SENTENCES[sentenceIdx];
 document.getElementById("sheet-dict").innerHTML = rubyHTML(v.dict, v.reading!== v.dict? v.reading: "");
 document.getElementById("sheet-reading").textContent = t("readingLabel") + ": " + v.reading;
 document.getElementById("sheet-meaning").textContent = nativeLang === "vi"? v.vi: v.en;
-document.getElementById("sheet-from-jp").innerHTML = buildJpHTML(s);
+document.getElementById("sheet-from-jp").innerHTML = buildJpHTML(s, sentenceIdx);
 document.getElementById("sheet-from-tr").textContent = nativeLang === "vi"? s.vi: s.en;
 updateSaveButtons();
 document.getElementById("sheet-backdrop").classList.add("show");
@@ -1098,14 +1194,31 @@ if (!ytReady) loadYT();
 ensurePlayer();
 }
 /* Device-voice fallback: reads the sentence aloud in Japanese */
+var ttsKaraTimer = null;
 function speakSentence(idx){
 if (!("speechSynthesis" in window)) return false;
 try{
 window.speechSynthesis.cancel();
+if (ttsKaraTimer){ clearInterval(ttsKaraTimer); ttsKaraTimer = null; }
 var u = new SpeechSynthesisUtterance(SENTENCES[idx].jp);
 u.lang = "ja-JP";
 u.rate = speed;
 window.speechSynthesis.speak(u);
+/* No player clock here: map elapsed time onto the token timings so the
+   words still light up one by one while the device voice reads. */
+var sent = SENTENCES[idx];
+var estMs = Math.max(1200, sent.jp.length * 210 / speed);
+var t0 = Date.now();
+ttsKaraTimer = setInterval(function(){
+var p = (Date.now() - t0) / estMs;
+if (p >= 1){
+clearInterval(ttsKaraTimer); ttsKaraTimer = null;
+setKaraoke(idx, (TOKENS[idx] || []).length);
+setTimeout(function(){ if (karaSentence === idx) setKaraoke(-1, -1); }, 900);
+return;
+}
+karaokeForTime(idx, sent.start + p * (sent.end - sent.start));
+}, 90);
 return true;
 }catch(e){ return false; }
 }
@@ -1153,6 +1266,7 @@ panel.scrollTo({top: Math.max(0, targetTop), behavior:"smooth"});
 }
 }
 }
+if (idx !== -1) { karaokeForTime(idx, now); } else if (karaSentence !== -1) { setKaraoke(-1, -1); }
 }, 250);
 }
 function seekTo(sec){
@@ -1237,7 +1351,7 @@ var recognition = null, isRecording = false;
 function renderShadow(){
 var s = SENTENCES[shadowIdx];
 document.getElementById("shadow-count").textContent = (shadowIdx + 1) + " / " + SENTENCES.length;
-document.getElementById("shadow-jp").textContent = s.jp;
+document.getElementById("shadow-jp").innerHTML = buildJpHTML(s, shadowIdx);
 document.getElementById("shadow-tr").textContent = trOf(s);
 document.getElementById("shadow-result").classList.remove("show");
 document.getElementById("shadow-status").textContent = t("shadowHint");

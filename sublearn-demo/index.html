@@ -148,9 +148,18 @@ display:flex; flex-direction:column; gap:2px;
 .video-cta{margin-top:auto; padding-top:7px; display:flex; align-items:center; gap:6px; color:var(--accent); font-weight:700; font-size:12.5px}
 .video-cta svg{width:14px;height:14px}
 
-/* ---------- Learn — compact ---------- */
+/* ---------- Learn — compact, hard-locked player layout ---------- */
+/* The learn screen never scrolls as a page: it is a 100dvh flex column.
+   Video + title + tabs stay pinned on top; only the panel below scrolls. */
 #view-learn{background:#101110; min-height:100dvh}
-.learn-top{position:sticky; top:0; z-index:40; background:#101110; padding:6px 10px; display:flex; align-items:center; gap:7px}
+#view-learn.active{display:flex; flex-direction:column; height:100dvh; max-height:100dvh; overflow:hidden}
+#view-learn .learn-top,
+#view-learn .player-wrap,
+#view-learn .now-bar,
+#view-learn .learn-tabs{flex:none}
+#view-learn .sub-scroll,
+#view-learn .practice-panel{flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain}
+.learn-top{position:relative; z-index:40; background:#101110; padding:6px 10px; display:flex; align-items:center; gap:7px}
 .icon-btn{width:34px;height:34px;min-height:34px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
 .icon-btn svg{width:17px;height:17px}
 .learn-top .lt-title{flex:1; min-width:0; color:#fff}
@@ -186,7 +195,7 @@ display:flex; flex-direction:column; gap:2px;
 .learn-tabs{background:var(--bg); display:flex; gap:5px; padding:8px 10px 0}
 .ltab{flex:1; min-height:32px; border:1px solid var(--line); background:var(--surface); border-radius:999px; font-size:12px; font-weight:700; color:var(--ink2); padding:0 4px; white-space:nowrap}
 .ltab.on{background:var(--ink); color:#fff; border-color:var(--ink)}
-.sub-scroll{background:var(--bg); margin-top:0; padding:10px 12px 96px; min-height:52dvh}
+.sub-scroll{background:var(--bg); margin-top:0; padding:10px 12px 96px}
 .sub-head{display:flex; align-items:center; gap:6px; margin:0 1px 8px; flex-wrap:wrap}
 .sub-head h2{font-size:13.5px; margin:0}
 .sub-head span{font-size:11px; color:var(--ink3); font-weight:500}
@@ -216,7 +225,7 @@ border-bottom:2px solid rgba(14,107,92,.35); border-radius:2px; line-height:inhe
 .grammar-box.show{display:block}
 .grammar-box strong{display:block; font-size:10px; letter-spacing:.06em; text-transform:uppercase; margin-bottom:3px; color:var(--amber)}
 /* ---------- Practice panels ---------- */
-.practice-panel{display:none; background:var(--bg); padding:10px 12px 96px; min-height:52dvh}
+.practice-panel{display:none; background:var(--bg); padding:10px 12px 96px}
 .practice-panel.show{display:block}
 .p-card{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px}
 .p-nav{display:flex; align-items:center; gap:6px; margin-bottom:10px}
@@ -876,6 +885,10 @@ document.getElementById("nav-vocab").classList.toggle("on", name==="vocab");
 if (name!== "learn" && window.__ytPlayer && window.__ytPlayer.pauseVideo) {
 try{ window.__ytPlayer.pauseVideo();}catch(e){}
 }
+/* Hard-lock the page scroll while studying: only the subtitle/practice
+   panel inside the learn screen is allowed to scroll. */
+document.documentElement.style.overflow = name === "learn"? "hidden": "";
+document.body.style.overflow = name === "learn"? "hidden": "";
 window.scrollTo(0,0);
 }
 
@@ -1096,6 +1109,9 @@ window.speechSynthesis.speak(u);
 return true;
 }catch(e){ return false; }
 }
+/* Auto-follow pauses for a few seconds after the user scrolls the
+   subtitle panel by hand, so it never fights the user's reading. */
+var followPauseUntil = 0;
 function startTicker(){
 if (tickerStarted) return;
 tickerStarted = true;
@@ -1124,7 +1140,17 @@ activeIdx = idx;
 var el = document.getElementById("sent-" + idx);
 if (el){
 el.classList.add("active");
-if (currentTab === "subtitles") el.scrollIntoView({block:"center", behavior:"smooth"});
+/* Auto-follow scrolls ONLY inside the subtitle panel — never the page,
+   so the pinned video above stays fully visible. The active sentence
+   lands about 1/3 down the panel. Paused briefly after a manual scroll. */
+if (currentTab === "subtitles" && Date.now() > followPauseUntil){
+var panel = document.getElementById("panel-subtitles");
+if (panel){
+var relTop = el.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop;
+var targetTop = relTop - panel.clientHeight * 0.33;
+panel.scrollTo({top: Math.max(0, targetTop), behavior:"smooth"});
+}
+}
 }
 }
 }, 250);
@@ -1480,6 +1506,15 @@ document.getElementById("fill-opts").addEventListener("click", function(ev){
 var b = ev.target.closest("[data-fill-opt]");
 if (b) answerFill(b.getAttribute("data-fill-opt"), b);
 });
+
+/* Manual scrolling inside the subtitle panel pauses auto-follow for 5s */
+(function(){
+var panel = document.getElementById("panel-subtitles");
+if (!panel) return;
+function pauseFollow(){ followPauseUntil = Date.now() + 5000; }
+panel.addEventListener("wheel", pauseFollow, {passive:true});
+panel.addEventListener("touchmove", pauseFollow, {passive:true});
+})();
 
 /* ================= Init ================= */
 applyI18n();

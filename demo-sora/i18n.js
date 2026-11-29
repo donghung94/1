@@ -323,7 +323,23 @@
       premium_creating: 'Đang tạo đơn…',
       premium_create_err: 'Chưa tạo được đơn thanh toán — kiểm tra kết nối rồi thử lại.',
       premium_pending_note: 'Bạn đang có một đơn chờ thanh toán — hoàn tất chuyển khoản theo thông tin dưới đây:',
-      premium_native_note: 'Bạn đang mở trong ứng dụng — bản app dùng thanh toán trong ứng dụng (In-App Purchase) theo quy định của cửa hàng. Premium gắn với TÀI KHOẢN của bạn: nâng cấp ở bản web hay trong app đều mở khóa cho cả hai. Tính năng mua trong app sẽ mở khi bản app phát hành; hiện tại bạn có thể mua trên bản web bằng cùng tài khoản.'
+      premium_native_note: 'Bạn đang mở trong ứng dụng — trong app, giao dịch dùng thanh toán của Apple (In-App Purchase). Premium gắn với TÀI KHOẢN của bạn: mở khóa trên mọi thiết bị và nền tảng bạn đăng nhập.',
+      /* premium (IAP trong app) + tài khoản / xóa tài khoản */
+      btn_buy_premium: '⭐ Mua Premium',
+      premium_restore_btn: 'Khôi phục giao dịch đã mua',
+      premium_iap_processing: 'Đang xử lý giao dịch với Apple…',
+      premium_iap_unavailable: 'Chưa tải được thông tin gói từ App Store — kiểm tra kết nối rồi thử lại nhé.',
+      premium_iap_err: 'Chưa hoàn tất được giao dịch — bạn thử lại nhé.',
+      premium_restore_none: 'Không tìm thấy giao dịch nào để khôi phục cho tài khoản Apple này.',
+      account_title: '👤 Tài khoản',
+      btn_logout: '🚪 Đăng xuất',
+      btn_delete_account: '🗑️ Xóa tài khoản',
+      delete_account_not_signed_in: 'Bạn chưa đăng nhập.',
+      delete_account_recent_login: 'Vì lý do bảo mật, bạn cần đăng nhập lại rồi mới xóa tài khoản được — đăng xuất, đăng nhập lại rồi quay lại đây xóa nhé.',
+      delete_account_confirm: 'Xóa vĩnh viễn tài khoản của bạn?\nTài khoản, tiến độ học, gói Premium và dữ liệu đã lưu sẽ bị xóa hết và KHÔNG khôi phục được. Đơn hàng đã thanh toán vẫn được lưu lại để đối soát.',
+      delete_account_working: 'Đang xóa tài khoản…',
+      delete_account_perm_denied: 'Máy chủ từ chối xóa dữ liệu — bạn thử lại nhé. Nếu vẫn lỗi, liên hệ hỗ trợ.',
+      delete_account_failed: 'Chưa xóa được tài khoản — bạn thử lại nhé.'
     },
     id: {
       app_tagline: 'Latihan ujian Keterampilan Khusus No. 2',
@@ -622,7 +638,23 @@
       premium_creating: 'Membuat pesanan…',
       premium_create_err: 'Pesanan pembayaran belum bisa dibuat — periksa koneksi lalu coba lagi.',
       premium_pending_note: 'Anda memiliki pesanan yang menunggu pembayaran — selesaikan transfer dengan detail di bawah ini:',
-      premium_native_note: 'Anda membuka dari aplikasi — aplikasi menggunakan pembelian dalam aplikasi (In-App Purchase) sesuai aturan toko. Premium terikat pada AKUN Anda: upgrade di web atau di aplikasi membuka keduanya. Pembelian dalam aplikasi dibuka saat aplikasi rilis; untuk sekarang Anda bisa membeli di web dengan akun yang sama.'
+      premium_native_note: 'Anda membuka dari aplikasi — di aplikasi, pembayaran menggunakan pembelian dalam aplikasi (In-App Purchase) Apple. Premium terikat pada AKUN Anda: terbuka di semua perangkat dan platform tempat Anda masuk.',
+      /* premium (IAP di aplikasi) + akun / hapus akun */
+      btn_buy_premium: '⭐ Beli Premium',
+      premium_restore_btn: 'Pulihkan pembelian sebelumnya',
+      premium_iap_processing: 'Memproses transaksi dengan Apple…',
+      premium_iap_unavailable: 'Info paket dari App Store belum bisa dimuat — periksa koneksi lalu coba lagi.',
+      premium_iap_err: 'Transaksi belum bisa diselesaikan — silakan coba lagi.',
+      premium_restore_none: 'Tidak ditemukan transaksi untuk dipulihkan pada akun Apple ini.',
+      account_title: '👤 Akun',
+      btn_logout: '🚪 Keluar',
+      btn_delete_account: '🗑️ Hapus akun',
+      delete_account_not_signed_in: 'Anda belum masuk.',
+      delete_account_recent_login: 'Demi keamanan, Anda perlu masuk lagi sebelum menghapus akun — keluar, masuk kembali, lalu kembali ke sini untuk menghapus.',
+      delete_account_confirm: 'Hapus akun Anda secara permanen?\nAkun, progres belajar, paket Premium, dan data tersimpan akan dihapus semua dan TIDAK bisa dikembalikan. Pesanan yang sudah dibayar tetap disimpan untuk pencatatan.',
+      delete_account_working: 'Menghapus akun…',
+      delete_account_perm_denied: 'Server menolak penghapusan data — silakan coba lagi. Jika tetap gagal, hubungi dukungan.',
+      delete_account_failed: 'Akun belum bisa dihapus — silakan coba lagi.'
     },
     en: {
       app_tagline: 'Specified Skilled Worker No. 2 exam practice',
@@ -921,7 +953,23 @@
       premium_creating: 'Creating order…',
       premium_create_err: 'Could not create the payment order — check your connection and try again.',
       premium_pending_note: 'You have a pending order — complete the transfer using the details below:',
-      premium_native_note: 'You are in the app — the app uses in-app purchases as required by the store. Premium is tied to your ACCOUNT: upgrading on the web or in the app unlocks both. In-app purchase opens when the app launches; for now you can buy on the web with the same account.'
+      premium_native_note: 'You are in the app — purchases here use Apple In-App Purchase. Premium is tied to your ACCOUNT: it unlocks on every device and platform where you sign in.',
+      /* premium (in-app purchase) + account / delete account */
+      btn_buy_premium: '⭐ Buy Premium',
+      premium_restore_btn: 'Restore purchases',
+      premium_iap_processing: 'Processing the transaction with Apple…',
+      premium_iap_unavailable: 'Could not load plan info from the App Store — check your connection and try again.',
+      premium_iap_err: 'The transaction could not be completed — please try again.',
+      premium_restore_none: 'No purchases were found to restore for this Apple account.',
+      account_title: '👤 Account',
+      btn_logout: '🚪 Log out',
+      btn_delete_account: '🗑️ Delete account',
+      delete_account_not_signed_in: 'You are not signed in.',
+      delete_account_recent_login: 'For security, you need to sign in again before deleting your account — log out, log back in, then come back here to delete.',
+      delete_account_confirm: 'Permanently delete your account?\nYour account, learning progress, Premium plan and saved data will all be deleted and CANNOT be recovered. Paid orders are kept for accounting records.',
+      delete_account_working: 'Deleting your account…',
+      delete_account_perm_denied: 'The server refused to delete your data — please try again. If it keeps failing, contact support.',
+      delete_account_failed: 'Could not delete your account — please try again.'
     }
   };
 

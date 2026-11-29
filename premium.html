@@ -70,9 +70,17 @@
          TÀI KHOẢN (users/{uid}.isPremium) nên mua ở web hay app đều mở cả hai. -->
     <div class="step" id="pm-native" style="display:none">
         <h2 data-i18n="premium_heading">⭐ Nâng cấp Premium</h2>
-        <p data-i18n="premium_native_note">Bạn đang mở trong ứng dụng — bản app dùng thanh toán trong ứng dụng (In-App Purchase) theo quy định của cửa hàng. Premium gắn với TÀI KHOẢN của bạn: nâng cấp ở bản web hay trong app đều mở khóa cho cả hai.</p>
+        <p data-i18n="premium_native_note">Bạn đang mở trong ứng dụng — trong app, giao dịch dùng thanh toán của Apple (In-App Purchase). Premium gắn với TÀI KHOẢN của bạn: mở khóa trên mọi thiết bị và nền tảng bạn đăng nhập.</p>
+        <div class="pkg-card">
+            <div class="pkg-name" data-i18n="premium_pkg_name">Gói Trọn đời</div>
+            <div class="pkg-price" id="pm-iap-price">…</div>
+            <div class="pkg-desc" data-i18n="premium_pkg_desc">Mở khóa vĩnh viễn · Không giới hạn thời gian · Cho 1 tài khoản</div>
+        </div>
+        <p class="pm-msg" id="pm-iap-msg"></p>
         <div class="step-btns">
-            <a class="step-btn" href="index.html" data-i18n="btn_home">🏠 Trang chủ</a>
+            <button class="step-btn" id="pm-iap-buy" type="button" data-i18n="btn_buy_premium">⭐ Mua Premium</button>
+            <button class="ghost-btn" id="pm-iap-restore" type="button" data-i18n="premium_restore_btn">Khôi phục giao dịch đã mua</button>
+            <a class="ghost-btn" href="index.html" data-i18n="btn_home">🏠 Trang chủ</a>
         </div>
     </div>
 
@@ -126,6 +134,7 @@
     import { auth, db } from "./firebase.js";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
     import { doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+    import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-functions.js";
 
     /* =====================================================================
        THANH TOÁN VIETQR — TOKUTEI (bản WEB)
@@ -150,8 +159,9 @@
        Premium CHỈ nằm ở hồ sơ Firestore users/{uid}:
            isPremium: true  +  premiumUntil: null (trọn đời) | Timestamp (có hạn)
        - Web (VietQR): SePay webhook ghi đúng 2 trường này khi tiền về.
-       - App native (IAP): << ĐIỂM GẮN IAP TƯƠNG LAI >> khi giao dịch trong
-         app thành công, BACKEND ghi ĐÚNG 2 trường này
+       - App native (IAP): giao dịch StoreKit thành công -> client gửi
+         transactionId lên function verifyApplePurchase; BACKEND kiểm chứng
+         với Apple (App Store Server API) rồi ghi ĐÚNG 2 trường này
          (isPremium: true, premiumUntil: null) — giống hệt nhánh webhook
          SePay. TUYỆT ĐỐI không tạo trạng thái Premium riêng cho native,
          không dùng cờ local/localStorage để mở khóa.
@@ -442,10 +452,167 @@
         showSection('pm-premium');
     }
 
+    /* ==================== BẢN APP: MUA PREMIUM BẰNG APPLE IAP ====================
+       Chỉ chạy trong app bọc Capacitor (StoreKit qua cordova-plugin-purchase;
+       biến toàn cục window.CdvPurchase do plugin nạp trong webview native —
+       bản web không có biến này và không bao giờ vào nhánh này).
+       Luồng: bấm Mua -> StoreKit hiện bảng thanh toán của Apple -> giao dịch
+       được duyệt (approved) -> gửi transactionId lên function
+       verifyApplePurchase (backend kiểm chứng qua App Store Server API rồi
+       ghi users/{uid}: isPremium=true, premiumUntil=null — đúng hợp đồng
+       Premium ở trên) -> transaction.finish() -> onSnapshot hồ sơ tự lật
+       trang sang trạng thái Premium. Nút Khôi phục gọi restorePurchases(),
+       giao dịch khôi phục cũng chạy qua cùng luồng kiểm chứng. */
+    const TK_IAP_PRODUCT_ID = 'com.donghung.tokuteikensetsu.premium.lifetime';
+    let iapStore = null;      // CdvPurchase.store sau khi khởi tạo
+    let iapProduct = null;    // sản phẩm đã tải từ App Store
+    let iapVerifying = false;
+
+    function iapMsg(text, isErr) {
+        const m = document.getElementById('pm-iap-msg');
+        if (!m) return;
+        m.textContent = text || '';
+        m.className = 'pm-msg' + (text ? (isErr ? ' err' : ' ok') : '');
+    }
+    function iapSetBusy(busy) {
+        const buy = document.getElementById('pm-iap-buy');
+        const res = document.getElementById('pm-iap-restore');
+        if (buy) buy.disabled = busy;
+        if (res) res.disabled = busy;
+    }
+    function iapCancelCode() {
+        try {
+            const EC = window.CdvPurchase && window.CdvPurchase.ErrorCode;
+            return EC ? EC.PAYMENT_CANCELLED : -1;
+        } catch (e) { return -1; }
+    }
+
+    /* Gửi transactionId lên backend kiểm chứng; true = Premium đã được ghi. */
+    async function iapVerifyWithBackend(transaction) {
+        const verify = httpsCallable(getFunctions(undefined, 'asia-northeast1'), 'verifyApplePurchase');
+        const res = await verify({ transactionId: String((transaction && transaction.transactionId) || '') });
+        return !!(res && res.data && res.data.ok);
+    }
+
+    function iapShowPrice(product) {
+        iapProduct = product || iapProduct;
+        const priceEl = document.getElementById('pm-iap-price');
+        // cordova-plugin-purchase v13: product.pricing là PricingPhase,
+        // chuỗi giá đã định dạng sẵn cho người dùng nằm ở pricing.price.
+        if (priceEl && iapProduct && iapProduct.pricing && iapProduct.pricing.price) {
+            priceEl.textContent = iapProduct.pricing.price;
+        }
+    }
+
+    function iapInitStore() {
+        if (iapStore) return;
+        const CDV = window.CdvPurchase;
+        if (!CDV || !CDV.store) { iapMsg(t('premium_iap_unavailable'), true); return; }
+        const store = CDV.store;
+        iapStore = store;
+        try { store.verbosity = CDV.LogLevel.WARNING; } catch (e) {}
+        store.register([{ id: TK_IAP_PRODUCT_ID, type: CDV.ProductType.NON_CONSUMABLE, platform: CDV.Platform.APPLE_APPSTORE }]);
+        store.when()
+            .productUpdated((product) => {
+                if (product && product.id === TK_IAP_PRODUCT_ID) iapShowPrice(product);
+            })
+            .approved(async (transaction) => {
+                const owns = (transaction.products || []).some(p => p.id === TK_IAP_PRODUCT_ID);
+                if (!owns) { try { transaction.finish(); } catch (e) {} return; }
+                if (iapVerifying) return;
+                iapVerifying = true;
+                iapSetBusy(true);
+                iapMsg(t('premium_iap_processing'), false);
+                try {
+                    const ok = await iapVerifyWithBackend(transaction);
+                    if (ok) {
+                        try { transaction.finish(); } catch (e) {}
+                        iapMsg('', false);
+                        // onSnapshot hồ sơ users/{uid} sẽ tự lật sang pm-premium.
+                    } else {
+                        iapMsg(t('premium_iap_err'), true);
+                    }
+                } catch (err) {
+                    iapMsg(t('premium_iap_err'), true);
+                } finally {
+                    iapVerifying = false;
+                    iapSetBusy(false);
+                }
+            });
+        store.error((err) => {
+            if (err && err.code === iapCancelCode()) { iapMsg('', false); return; }
+            iapMsg(t('premium_iap_err'), true);
+        });
+        const markReady = () => {
+            try { iapShowPrice(store.get(TK_IAP_PRODUCT_ID, CDV.Platform.APPLE_APPSTORE)); } catch (e) {}
+        };
+        try {
+            // initialize() trả Promise<IError[]>: mảng rỗng = khởi tạo xong.
+            const r = store.initialize([CDV.Platform.APPLE_APPSTORE]);
+            if (r && typeof r.then === 'function') {
+                r.then((errs) => { if (errs && errs.length) iapMsg(t('premium_iap_unavailable'), true); else markReady(); })
+                 .catch(() => iapMsg(t('premium_iap_unavailable'), true));
+            } else markReady();
+        } catch (e) { iapMsg(t('premium_iap_unavailable'), true); }
+        // Giao dịch dở dang từ lần mở app trước (chưa finish) tự chạy lại
+        // qua approved sau khi initialize — không cần xử lý riêng.
+    }
+
+    async function iapBuy() {
+        if (!currentUser) { showSection('pm-login'); return; }
+        if (isPremiumNow()) { renderPremium(false); return; }
+        iapInitStore();
+        if (!iapStore) return;
+        iapMsg('', false);
+        try {
+            const product = iapProduct || iapStore.get(TK_IAP_PRODUCT_ID, window.CdvPurchase.Platform.APPLE_APPSTORE);
+            const offer = product && typeof product.getOffer === 'function' ? product.getOffer() : null;
+            if (!offer) { iapMsg(t('premium_iap_unavailable'), true); return; }
+            // v13: đặt mua qua Offer (offer.order()), KHÔNG qua store.order(product).
+            const err = await offer.order();
+            if (err && err.code !== iapCancelCode()) iapMsg(t('premium_iap_err'), true);
+        } catch (e) { iapMsg(t('premium_iap_err'), true); }
+    }
+
+    async function iapRestore() {
+        if (!currentUser) { showSection('pm-login'); return; }
+        iapInitStore();
+        if (!iapStore) return;
+        iapMsg(t('premium_iap_processing'), false);
+        try {
+            await iapStore.restorePurchases();
+            // Có giao dịch -> luồng approved xử lý, hồ sơ tự lật Premium.
+            // Không có gì: StoreKit không báo lỗi riêng — sau một nhịp, hồ sơ
+            // vẫn chưa Premium thì báo không tìm thấy giao dịch.
+            setTimeout(() => {
+                if (!isPremiumNow() && !iapVerifying) iapMsg(t('premium_restore_none'), true);
+            }, 3000);
+        } catch (e) { iapMsg(t('premium_iap_err'), true); }
+    }
+
+    function initNativeShop() {
+        document.getElementById('pm-iap-buy').addEventListener('click', iapBuy);
+        document.getElementById('pm-iap-restore').addEventListener('click', iapRestore);
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user || null;
+            if (!user) { showSection('pm-login'); return; }
+            showSection('pm-loading');
+            // Giống bản web: Premium đọc realtime từ hồ sơ — backend ghi
+            // isPremium (qua IAP hoặc VietQR web) là trang này tự lật.
+            onSnapshot(doc(db, 'users', user.uid), (snap) => {
+                currentProfile = snap.exists() ? snap.data() : null;
+                if (isPremiumNow()) { renderPremium(false); return; }
+                showSection('pm-native');
+                iapInitStore();
+            }, () => { showSection('pm-native'); iapInitStore(); });
+        });
+    }
+
     /* ==================== KHỞI TẠO ==================== */
-    // GATE NATIVE: ẩn toàn bộ luồng VietQR trong app bọc (xem ghi chú ở đầu trang).
+    // GATE NATIVE: trong app bọc KHÔNG chạy luồng VietQR — mua bằng Apple
+    // IAP (nhánh riêng ở trên); bản web giữ nguyên luồng VietQR bên dưới.
     if (tkIsNativeApp()) {
-        showSection('pm-native');
+        initNativeShop();
     } else {
         document.getElementById('pm-buy').addEventListener('click', startCheckout);
         onAuthStateChanged(auth, (user) => {

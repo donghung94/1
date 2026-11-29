@@ -31,7 +31,7 @@
 <script type="module">
     import { auth, logout, db } from "./firebase.js";
     import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-    import { doc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+    import { doc, getDoc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
     // ===== Hiển thị TIẾN TRÌNH HỌC trên từng thẻ đề =====
     // Nguồn: users/{uid}.exam_progress (đã đăng nhập) hoặc localStorage (khách).
@@ -102,6 +102,61 @@
         modal.style.display = 'flex';
     }
 
+    // ===== XÓA TÀI KHOẢN (Apple Guideline 5.1.1 — port từ Sora Kanji) =====
+    // Thứ tự bắt buộc: xóa dữ liệu Firestore TRƯỚC, xóa Auth user SAU —
+    // sau khi Auth user bị xóa, token hết hiệu lực nên không xóa Firestore
+    // được nữa. Firebase chỉ cho user.delete() khi đăng nhập gần đây
+    // (~5 phút): kiểm tra lastSignInTime TRƯỚC (lệch an toàn 4 phút) —
+    // phiên cũ thì báo đăng nhập lại, không động vào dữ liệu nào.
+    // Đơn tk_orders KHÔNG xóa (hồ sơ giao dịch để đối soát; rules cũng cấm).
+    let deletingAccount = false;
+    function accountMsg(text) {
+        const m = document.getElementById('account-msg');
+        if (m) { m.textContent = text || ''; m.className = 'acct-msg' + (text ? ' err' : ''); }
+    }
+    function clearAccountLocal() {
+        ['userTier', 'app_group', 'exam_progress_guest', 'tk_pending_order', 'vocab_known_guest', 'user_shuffle']
+            .forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+        try { localStorage.setItem('isPremium', 'false'); } catch (e) {}
+    }
+    async function tkDeleteAccount() {
+        if (deletingAccount) return;
+        const user = auth.currentUser;
+        if (!user) { accountMsg(t('delete_account_not_signed_in')); return; }
+        let lastSignIn = 0;
+        try { lastSignIn = Date.parse((user.metadata && user.metadata.lastSignInTime) || '') || 0; } catch (e) {}
+        if (!lastSignIn || (Date.now() - lastSignIn) > 4 * 60 * 1000) {
+            accountMsg(t('delete_account_recent_login'));
+            return;
+        }
+        if (!confirm(t('delete_account_confirm'))) return;
+        deletingAccount = true;
+        const btn = document.getElementById('btn-delete-account');
+        if (btn) btn.disabled = true;
+        accountMsg(t('delete_account_working'));
+        const uid = user.uid;
+        try {
+            // 1) Dữ liệu Firestore: luồng chat hỗ trợ + hồ sơ users/{uid}.
+            //    Nếu rules chưa cho chủ tài khoản tự xóa doc hồ sơ
+            //    (permission-denied) thì vẫn đi tiếp bước 2 — tài khoản Auth
+            //    phải xóa được ngay trong app (yêu cầu 5.1.1); doc hồ sơ mồ
+            //    côi (không còn Auth user) Admin dọn sau.
+            try { await deleteDoc(doc(db, "chats", uid)); } catch (e) {}
+            try { await deleteDoc(doc(db, "users", uid)); } catch (e) {}
+            // 2) Xóa Auth user CUỐI CÙNG, dọn dấu vết cục bộ, về trang login.
+            await user.delete();
+            clearAccountLocal();
+            location.href = "login.html";
+        } catch (err) {
+            deletingAccount = false;
+            if (btn) btn.disabled = false;
+            const code = (err && err.code) || '';
+            if (code === 'auth/requires-recent-login') accountMsg(t('delete_account_recent_login'));
+            else if (code === 'permission-denied') accountMsg(t('delete_account_perm_denied'));
+            else accountMsg(t('delete_account_failed'));
+        }
+    }
+
     onAuthStateChanged(auth, async (user) => {
         if (!user) {
             // KHÁCH (chưa đăng nhập): KHÔNG ép sang trang login nữa.
@@ -113,6 +168,8 @@
             if (wsGuest) wsGuest.style.setProperty('display', 'none', 'important');
             const ctaGuest = document.getElementById('guest-cta');
             if (ctaGuest) ctaGuest.style.display = 'flex';
+            const acctGuest = document.getElementById('account-section');
+            if (acctGuest) acctGuest.style.display = 'none';
             // Tiến trình của khách lưu trên chính máy này
             try {
                 const guestProg = JSON.parse(localStorage.getItem('exam_progress_guest') || 'null');
@@ -226,6 +283,26 @@
                             chipEl.classList.toggle('is-premium-chip', isPremium);
                         }
                         document.getElementById('welcome-section').style.setProperty('display', 'flex', 'important');
+                    }
+
+                    // 4b. KHU TÀI KHOẢN (email + Đăng xuất + Xóa tài khoản):
+                    // chỉ hiện khi đã đăng nhập và có hồ sơ. Nút được gắn
+                    // sự kiện 1 lần duy nhất (dataset.wired).
+                    const acctSection = document.getElementById('account-section');
+                    if (acctSection) {
+                        acctSection.style.display = 'block';
+                        const emailEl = document.getElementById('account-email');
+                        if (emailEl) emailEl.textContent = data.email || user.email || '';
+                        const logoutBtn = document.getElementById('btn-logout');
+                        if (logoutBtn && !logoutBtn.dataset.wired) {
+                            logoutBtn.dataset.wired = '1';
+                            logoutBtn.addEventListener('click', () => logout());
+                        }
+                        const delBtn = document.getElementById('btn-delete-account');
+                        if (delBtn && !delBtn.dataset.wired) {
+                            delBtn.dataset.wired = '1';
+                            delBtn.addEventListener('click', tkDeleteAccount);
+                        }
                     }
 
                     // 5. Cập nhật Link liên hệ
@@ -383,6 +460,28 @@
         <p style="margin: 10px 0 0 0; font-size: 13px; color: #5A5A55; text-align: center;" data-i18n="free_limit_note">Tài khoản miễn phí: làm được 5 câu mỗi đề. Nâng cấp Premium để làm trọn bộ đề.</p>
     </div>
 </div>
+  <!-- 👤 KHU TÀI KHOẢN: chỉ hiện khi ĐÃ đăng nhập (module xác thực ở đầu
+       trang bật lên sau khi đọc được hồ sơ); khách không thấy khu này.
+       Gồm email tài khoản + Đăng xuất + Xóa tài khoản (Apple Guideline
+       5.1.1: app cho tạo tài khoản thì phải cho xóa ngay trong app). -->
+  <style>
+    .acct-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 14px;border-radius:12px;background:#fff;color:#191919;font-weight:700;font-size:14.5px;border:1.5px solid #E7E7E0;cursor:pointer;font-family:inherit;width:100%}
+    .acct-btn:active{transform:translateY(1px)}
+    .acct-btn.danger{color:#C8102E;border-color:#C8102E;background:#FDF3F4}
+    .acct-btn[disabled]{opacity:.6;cursor:wait}
+    .acct-msg{margin:10px 0 0;font-size:13.5px;line-height:1.55}
+    .acct-msg.err{color:#A50D26;font-weight:700}
+  </style>
+  <div class="card" id="account-section" style="display:none">
+    <h2 data-i18n="account_title">👤 Tài khoản</h2>
+    <p id="account-email" style="margin:0 0 12px;font-size:14px;color:#5A5A55;font-weight:700;word-break:break-all;"></p>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <button class="acct-btn" id="btn-logout" type="button" data-i18n="btn_logout">🚪 Đăng xuất</button>
+      <button class="acct-btn danger" id="btn-delete-account" type="button" data-i18n="btn_delete_account">🗑️ Xóa tài khoản</button>
+    </div>
+    <p class="acct-msg" id="account-msg"></p>
+  </div>
+
   <!-- 📢 KHỐI THÔNG BÁO CHUNG: nội dung do Admin đăng trong Dashboard (Firestore
        config/announcement), hiện cho TẤT CẢ mọi người kể cả khách. Chưa có thông báo
        hoặc đọc lỗi -> banner ẩn hoàn toàn (mặc định ẩn, script dưới đây mới bật lên). -->
@@ -778,6 +877,35 @@
         </div>
     </div>
 </div>
+<script>
+  // 🚫 GATE NATIVE cho bảng nâng cấp (App Store 3.1.1): trong app bọc
+  // Capacitor, bảng KHÔNG được quảng bá thanh toán ngoài app (VietQR, liên
+  // hệ mua qua Zalo/Facebook/LINE, sale ngoài). Nút mua đổi nhãn trung tính
+  // và vẫn trỏ về premium.html — trang đó trong app bán bằng Apple IAP;
+  // các nút liên hệ ngoài + khối sale bị ẩn. Bản web không đổi gì.
+  (function () {
+    var isNative = false;
+    try { isNative = typeof window.Capacitor !== 'undefined' && window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && !!window.Capacitor.isNativePlatform(); } catch (e) {}
+    if (!isNative) return;
+    function gate() {
+      var modal = document.getElementById('premium-modal');
+      if (!modal) return;
+      modal.querySelectorAll('a').forEach(function (a) {
+        var href = a.getAttribute('href') || '';
+        if (href.indexOf('premium.html') >= 0) {
+          // Đổi cả khóa data-i18n: các lần applyI18n sau (vd trang chủ nhận
+          // ngôn ngữ từ Firestore rồi setLang) sẽ không ghi đè lại nhãn VietQR.
+          a.setAttribute('data-i18n', 'btn_buy_premium');
+          if (window.I18N && I18N.t) a.textContent = I18N.t('btn_buy_premium');
+        } else { a.style.display = 'none'; }
+      });
+      var sale = modal.querySelector('[data-i18n="modal_sale"]');
+      if (sale) { var box = sale.closest('div'); if (box) box.style.display = 'none'; }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', gate);
+    else gate();
+  })();
+</script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js').catch(function(){});});}</script>
 </body>
 </html>

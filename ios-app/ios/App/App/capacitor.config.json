@@ -3,6 +3,7 @@
 	"appName": "Tokutei Kensetsu",
 	"webDir": "www",
 	"packageClassList": [
-		"AppPlugin"
+		"AppPlugin",
+		"CDVPlugin"
 	]
 }

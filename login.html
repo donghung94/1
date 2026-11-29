@@ -124,7 +124,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, GoogleAuthProvider, OAuthProvider, signInWithRedirect, signInWithPopup, sendPasswordResetEmail, getRedirectResult } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, GoogleAuthProvider, OAuthProvider, signInWithRedirect, signInWithPopup, sendPasswordResetEmail, getRedirectResult, signInWithCredential, updateProfile } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import { getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
       const firebaseConfig = {
@@ -139,6 +139,150 @@
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getFirestore(app);
+
+        // ===== Đăng nhập NATIVE trong app iOS (Capacitor) =====
+        // BẢN WEB giữ nguyên 100%: popup Google / redirect Apple như cũ — toàn bộ
+        // nhánh native dưới đây chỉ chạy khi tkIsNativeApp() đúng.
+        // Vì sao cần: trong WKWebView, signInWithPopup không có cửa sổ cha để
+        // nhận kết quả, còn signInWithRedirect quay về thì mất phiên ("missing
+        // initial state") — cả hai đều khiến app đứng mãi ở "Đang kiểm tra...".
+        // Cách làm (giống hệt app Sora Kanji đang chạy): plugin
+        // @capacitor-firebase/authentication lấy credential ở tầng native
+        // (Google Sign-In / Sign in with Apple của hệ điều hành) với
+        // skipNativeAuth=true, rồi Firebase JS SDK đăng nhập bằng
+        // signInWithCredential và chạy tiếp ĐÚNG quy trình finishLogin như web.
+        // Plugin được gọi qua window.Capacitor.registerPlugin nên trang không
+        // cần đóng gói thêm JS nào.
+        function tkIsNativeApp() {
+            try {
+                return typeof window.Capacitor !== "undefined" && !!window.Capacitor &&
+                    typeof window.Capacitor.isNativePlatform === "function" &&
+                    window.Capacitor.isNativePlatform();
+            } catch (_) { return false; }
+        }
+        let tkNativeAuthCache; // undefined = chưa thử lấy plugin
+        function tkNativeAuth() {
+            if (tkNativeAuthCache !== undefined) return tkNativeAuthCache;
+            tkNativeAuthCache = null;
+            try {
+                if (!tkIsNativeApp()) return null;
+                const cap = window.Capacitor;
+                if (cap.isPluginAvailable && !cap.isPluginAvailable("FirebaseAuthentication")) return null;
+                if (typeof cap.registerPlugin === "function") {
+                    tkNativeAuthCache = cap.registerPlugin("FirebaseAuthentication");
+                } else if (cap.Plugins && cap.Plugins.FirebaseAuthentication) {
+                    tkNativeAuthCache = cap.Plugins.FirebaseAuthentication;
+                }
+            } catch (_) { tkNativeAuthCache = null; }
+            return tkNativeAuthCache;
+        }
+        // Chặn treo vĩnh viễn: luồng native quá thời gian này mà chưa xong thì
+        // dừng chờ và báo rõ (không bao giờ đứng mãi ở "Đang kiểm tra...").
+        const TK_NATIVE_TIMEOUT_MS = (typeof window !== "undefined" && window.__tkNativeAuthTimeoutMs) || 60000;
+        function tkWithTimeout(promise) {
+            return Promise.race([
+                promise,
+                new Promise((_, reject) => setTimeout(() => {
+                    const e = new Error("Đăng nhập quá lâu không phản hồi. Kiểm tra mạng rồi thử lại nhé.");
+                    e.code = "native/timeout";
+                    reject(e);
+                }, TK_NATIVE_TIMEOUT_MS))
+            ]);
+        }
+        function tkIsCancelError(err) {
+            const s = ((err && err.code) || "") + " " + ((err && err.message) || "");
+            return /cancel/i.test(s) || (err && err.code === "1001");
+        }
+        function beginNativeAttempt() {
+            msg.textContent = t("msg_checking");
+            msg.style.color = "#C8102E";
+            btn.disabled = true;
+            const gBtn = document.getElementById("googleBtn");
+            if (gBtn) gBtn.disabled = true;
+            const aBtn = document.getElementById("appleBtn");
+            if (aBtn) aBtn.disabled = true;
+        }
+        // Kết thúc một lần thử native KHÔNG phải lỗi hệ thống (người dùng hủy /
+        // quá giờ): gỡ trạng thái "Đang kiểm tra...", mở lại cả 3 nút.
+        function endNativeAttempt(text) {
+            msg.textContent = text;
+            msg.style.color = "#b45309";
+            btn.disabled = false;
+            const gBtn = document.getElementById("googleBtn");
+            if (gBtn) gBtn.disabled = false;
+            const aBtn = document.getElementById("appleBtn");
+            if (aBtn) aBtn.disabled = false;
+        }
+
+        // --- Google NATIVE: bảng chọn tài khoản của hệ điều hành -> idToken ->
+        // GoogleAuthProvider.credential -> signInWithCredential -> finishLogin ---
+        async function nativeGoogleLogin() {
+            const fbAuth = tkNativeAuth();
+            if (!fbAuth) {
+                showLoginError(new Error("Đăng nhập Google trên app chưa sẵn sàng. Hãy thử lại sau nhé."));
+                return;
+            }
+            beginNativeAttempt();
+            let user;
+            try {
+                const result = await tkWithTimeout(fbAuth.signInWithGoogle({ skipNativeAuth: true }));
+                const idToken = result && result.credential && result.credential.idToken;
+                if (!idToken) throw new Error("Chưa lấy được thông tin đăng nhập Google. Hãy thử lại nhé.");
+                const credential = GoogleAuthProvider.credential(idToken);
+                const userCredential = await signInWithCredential(auth, credential);
+                user = userCredential.user;
+            } catch (err) {
+                if (tkIsCancelError(err)) { endNativeAttempt("Bạn đã hủy đăng nhập Google — bấm lại khi cần nhé."); return; }
+                if (err && err.code === "native/timeout") { endNativeAttempt("⏳ " + err.message); return; }
+                showLoginError(err);
+                return;
+            }
+            try {
+                await finishLogin(user);
+            } catch (err) {
+                showLoginError(err);
+            }
+        }
+
+        // --- Apple NATIVE: Sign in with Apple của hệ điều hành -> idToken + nonce ->
+        // OAuthProvider('apple.com').credential -> signInWithCredential -> finishLogin ---
+        async function nativeAppleLogin() {
+            const fbAuth = tkNativeAuth();
+            if (!fbAuth) {
+                showAppleError(new Error("native plugin unavailable"));
+                return;
+            }
+            beginNativeAttempt();
+            let user;
+            try {
+                const result = await tkWithTimeout(fbAuth.signInWithApple({ skipNativeAuth: true }));
+                const idToken = result && result.credential && result.credential.idToken;
+                const nonce = result && result.credential && result.credential.nonce;
+                if (!idToken || !nonce) throw new Error("Chưa lấy được thông tin đăng nhập Apple. Hãy thử lại nhé.");
+                const appleProvider = new OAuthProvider('apple.com');
+                const credential = appleProvider.credential({ idToken: idToken, rawNonce: nonce });
+                const userCredential = await signInWithCredential(auth, credential);
+                user = userCredential.user;
+                // Tên Apple chỉ trả về ở lần đăng nhập đầu (qua plugin, không nằm
+                // trong ID token) — ghi vào hồ sơ Firebase trước finishLogin để
+                // completeLogin lấy đúng tên khi tạo hồ sơ mới.
+                const displayName = result.user && result.user.displayName;
+                if (displayName && !user.displayName) {
+                    try { await updateProfile(user, { displayName: displayName }); } catch (_) {}
+                }
+            } catch (err) {
+                if (tkIsCancelError(err)) { endNativeAttempt("Bạn đã hủy đăng nhập Apple — bấm lại khi cần nhé."); return; }
+                if (err && err.code === "native/timeout") { endNativeAttempt("⏳ " + err.message); return; }
+                if (err && (err.code === 'auth/operation-not-allowed' || err.code === 'auth/invalid-credential')) { showAppleError(err); return; }
+                showLoginError(err);
+                return;
+            }
+            try {
+                await finishLogin(user);
+            } catch (err) {
+                showLoginError(err);
+            }
+        }
 
         // --- Cố định ID thiết bị bằng LocalStorage ---
         function getDeviceId() {
@@ -402,6 +546,8 @@
         const googleBtn = document.getElementById("googleBtn");
         if (googleBtn) {
             googleBtn.addEventListener("click", async () => {
+                // App iOS (Capacitor): đi đường native, KHÔNG dùng popup/redirect.
+                if (tkIsNativeApp()) { await nativeGoogleLogin(); return; }
                 msg.textContent = t("msg_checking");
                 msg.style.color = "#C8102E";
                 googleBtn.disabled = true;
@@ -438,6 +584,8 @@
         const appleBtn = document.getElementById("appleBtn");
         if (appleBtn) {
             appleBtn.addEventListener("click", async () => {
+                // App iOS (Capacitor): đi đường native, KHÔNG dùng redirect.
+                if (tkIsNativeApp()) { await nativeAppleLogin(); return; }
                 msg.textContent = t("msg_checking");
                 msg.style.color = "#C8102E";
                 appleBtn.disabled = true;

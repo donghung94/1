@@ -19,8 +19,24 @@ end
 target 'App' do
   capacitor_pods
   # Add your Pods here
+  # Google subspec of the Firebase Auth plugin: pulls in the GoogleSignIn SDK
+  # and the -DRGCFA_INCLUDE_GOOGLE flag. Without it the plugin installs as
+  # "Lite" and signInWithGoogle compiles to a no-op that never returns
+  # (build 8 bug). Per the plugin's docs/setup-google.md, this line must sit
+  # HERE, not inside def capacitor_pods.
+  pod 'CapacitorFirebaseAuthentication/Google', :path => '../../node_modules/@capacitor-firebase/authentication'
 end
 
 post_install do |installer|
   assertDeploymentTarget(installer)
+  # Required by the plugin's setup-google.md: disable code signing for
+  # resource bundles (GoogleSignIn ships bundles; signed bundles fail
+  # archive validation).
+  installer.pods_project.targets.each do |target|
+    if target.respond_to?(:product_type) and target.product_type == "com.apple.product-type.bundle"
+      target.build_configurations.each do |config|
+        config.build_settings['CODE_SIGNING_ALLOWED'] = 'NO'
+      end
+    end
+  end
 end

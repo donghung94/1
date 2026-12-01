@@ -176,18 +176,25 @@
             } catch (_) { tkNativeAuthCache = null; }
             return tkNativeAuthCache;
         }
-        // Chặn treo vĩnh viễn: luồng native quá thời gian này mà chưa xong thì
-        // dừng chờ và báo rõ (không bao giờ đứng mãi ở "Đang kiểm tra...").
+        // Chặn treo vĩnh viễn TỪNG BƯỚC: mỗi bước của luồng native có đồng hồ
+        // riêng, quá giờ là báo rõ BƯỚC MẤY đang kẹt ngay trên màn hình (bản 10
+        // thêm để chẩn đoán — bản 8/9 kẹt câm, không biết chết ở bước nào).
         const TK_NATIVE_TIMEOUT_MS = (typeof window !== "undefined" && window.__tkNativeAuthTimeoutMs) || 60000;
-        function tkWithTimeout(promise) {
+        function tkWithTimeout(promise, ms, stage) {
+            const limit = ms || TK_NATIVE_TIMEOUT_MS;
             return Promise.race([
                 promise,
                 new Promise((_, reject) => setTimeout(() => {
-                    const e = new Error("Đăng nhập quá lâu không phản hồi. Kiểm tra mạng rồi thử lại nhé.");
+                    const e = new Error("bước " + stage + " quá lâu không phản hồi.");
                     e.code = "native/timeout";
+                    e.stage = stage;
                     reject(e);
-                }, TK_NATIVE_TIMEOUT_MS))
+                }, limit))
             ]);
+        }
+        function tkStage(text) {
+            msg.textContent = text;
+            msg.style.color = "#C8102E";
         }
         function tkIsCancelError(err) {
             const s = ((err && err.code) || "") + " " + ((err && err.message) || "");
@@ -225,21 +232,25 @@
             beginNativeAttempt();
             let user;
             try {
-                const result = await tkWithTimeout(fbAuth.signInWithGoogle({ skipNativeAuth: true }));
+                tkStage("Bước 1/3: đang mở đăng nhập Google…");
+                const result = await tkWithTimeout(fbAuth.signInWithGoogle({ skipNativeAuth: true }), 90000, "1/3 (mở Google)");
                 const idToken = result && result.credential && result.credential.idToken;
                 if (!idToken) throw new Error("Chưa lấy được thông tin đăng nhập Google. Hãy thử lại nhé.");
+                tkStage("Bước 2/3: đã chọn tài khoản, đang xác thực…");
                 const credential = GoogleAuthProvider.credential(idToken);
-                const userCredential = await signInWithCredential(auth, credential);
+                const userCredential = await tkWithTimeout(signInWithCredential(auth, credential), 30000, "2/3 (xác thực)");
                 user = userCredential.user;
             } catch (err) {
                 if (tkIsCancelError(err)) { endNativeAttempt("Bạn đã hủy đăng nhập Google — bấm lại khi cần nhé."); return; }
-                if (err && err.code === "native/timeout") { endNativeAttempt("⏳ " + err.message); return; }
+                if (err && err.code === "native/timeout") { endNativeAttempt("⏳ Kẹt ở " + err.message + " Hãy thử lại nhé."); return; }
                 showLoginError(err);
                 return;
             }
             try {
-                await finishLogin(user);
+                tkStage("Bước 3/3: đang vào app…");
+                await tkWithTimeout(finishLogin(user), 30000, "3/3 (vào app)");
             } catch (err) {
+                if (err && err.code === "native/timeout") { endNativeAttempt("⏳ Kẹt ở " + err.message + " Hãy thử lại nhé."); return; }
                 showLoginError(err);
             }
         }
@@ -255,13 +266,15 @@
             beginNativeAttempt();
             let user;
             try {
-                const result = await tkWithTimeout(fbAuth.signInWithApple({ skipNativeAuth: true }));
+                tkStage("Bước 1/3: đang mở đăng nhập Apple…");
+                const result = await tkWithTimeout(fbAuth.signInWithApple({ skipNativeAuth: true }), 90000, "1/3 (mở Apple)");
                 const idToken = result && result.credential && result.credential.idToken;
                 const nonce = result && result.credential && result.credential.nonce;
                 if (!idToken || !nonce) throw new Error("Chưa lấy được thông tin đăng nhập Apple. Hãy thử lại nhé.");
+                tkStage("Bước 2/3: đã xác nhận, đang xác thực…");
                 const appleProvider = new OAuthProvider('apple.com');
                 const credential = appleProvider.credential({ idToken: idToken, rawNonce: nonce });
-                const userCredential = await signInWithCredential(auth, credential);
+                const userCredential = await tkWithTimeout(signInWithCredential(auth, credential), 30000, "2/3 (xác thực)");
                 user = userCredential.user;
                 // Tên Apple chỉ trả về ở lần đăng nhập đầu (qua plugin, không nằm
                 // trong ID token) — ghi vào hồ sơ Firebase trước finishLogin để
@@ -272,14 +285,16 @@
                 }
             } catch (err) {
                 if (tkIsCancelError(err)) { endNativeAttempt("Bạn đã hủy đăng nhập Apple — bấm lại khi cần nhé."); return; }
-                if (err && err.code === "native/timeout") { endNativeAttempt("⏳ " + err.message); return; }
+                if (err && err.code === "native/timeout") { endNativeAttempt("⏳ Kẹt ở " + err.message + " Hãy thử lại nhé."); return; }
                 if (err && (err.code === 'auth/operation-not-allowed' || err.code === 'auth/invalid-credential')) { showAppleError(err); return; }
                 showLoginError(err);
                 return;
             }
             try {
-                await finishLogin(user);
+                tkStage("Bước 3/3: đang vào app…");
+                await tkWithTimeout(finishLogin(user), 30000, "3/3 (vào app)");
             } catch (err) {
+                if (err && err.code === "native/timeout") { endNativeAttempt("⏳ Kẹt ở " + err.message + " Hãy thử lại nhé."); return; }
                 showLoginError(err);
             }
         }

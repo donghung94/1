@@ -617,7 +617,13 @@
             });
         }
 
-        // Xử lý kết quả khi quay lại từ Google/Apple — chạy qua ĐÚNG quy trình completeLogin như mật khẩu
+        // Xử lý kết quả khi quay lại từ Google/Apple — chạy qua ĐÚNG quy trình completeLogin như mật khẩu.
+        // CHỈ chạy trên WEB: trong app iOS (Capacitor) không bao giờ có redirect
+        // quay về trang này, nhưng lời gọi này bắt SDK chờ iframe xác thực của
+        // Firebase — trong WKWebView iframe đó không bao giờ hoàn tất, và nó
+        // chặn luôn hàng đợi xác thực phía sau: signInWithCredential ở bước 2/3
+        // treo vĩnh viễn (đúng bệnh bản 10 chỉ ra). Native đi đường plugin riêng.
+        if (!tkIsNativeApp()) {
         getRedirectResult(auth).then(async (result) => {
             const wasGoogleAttempt = sessionStorage.getItem('google_signin_attempt') === '1';
             sessionStorage.removeItem('google_signin_attempt');
@@ -653,6 +659,7 @@
                 showLoginError(err);
             }
         });
+        }
     </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js').catch(function(){});});}</script>
 </body>

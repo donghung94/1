@@ -56,7 +56,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getAuth, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getAuth, initializeAuth, browserLocalPersistence, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
       const firebaseConfig = {
@@ -69,7 +69,10 @@
         };
 
         const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
+        // Bản native (WKWebView): nơi lưu phiên mặc định (IndexedDB) có thể
+        // treo vĩnh viễn -> dùng localStorage. Bản web giữ nguyên mặc định.
+        const TK_NATIVE = (() => { try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; } })();
+        const auth = TK_NATIVE ? initializeAuth(app, { persistence: browserLocalPersistence }) : getAuth(app);
         const db = getFirestore(app);
 
         // --- Cố định ID thiết bị bằng LocalStorage (GIỐNG HỆT login.html) ---

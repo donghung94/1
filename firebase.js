@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
 import { 
-  getAuth, signInWithEmailAndPassword, signOut 
+  getAuth, initializeAuth, browserLocalPersistence, signInWithEmailAndPassword, signOut 
 } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 import { 
   getFirestore, doc, getDoc, setDoc, updateDoc, arrayUnion 
@@ -16,7 +16,12 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
+// Trong app iOS (WKWebView), nơi lưu phiên mặc định của Firebase Auth
+// (IndexedDB) có thể treo vĩnh viễn, khiến MỌI thao tác đăng nhập/đăng ký
+// đứng ở "Đang kiểm tra..." (bản web không sao). Bản native dùng
+// localStorage cho chắc; bản web giữ nguyên mặc định.
+const TK_NATIVE = (() => { try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; } })();
+export const auth = TK_NATIVE ? initializeAuth(app, { persistence: browserLocalPersistence }) : getAuth(app);
 export const db = getFirestore(app);
 
 // 👉 tạo ID thiết bị (đơn giản, đủ dùng)

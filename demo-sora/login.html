@@ -124,7 +124,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, GoogleAuthProvider, OAuthProvider, signInWithRedirect, signInWithPopup, sendPasswordResetEmail, getRedirectResult, signInWithCredential, updateProfile } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getAuth, initializeAuth, browserLocalPersistence, signInWithEmailAndPassword, signOut, onAuthStateChanged, GoogleAuthProvider, OAuthProvider, signInWithRedirect, signInWithPopup, sendPasswordResetEmail, getRedirectResult, signInWithCredential, updateProfile } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import { getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
       const firebaseConfig = {
@@ -137,7 +137,9 @@
         };
 
         const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
+        // Bản native (WKWebView): nơi lưu phiên mặc định (IndexedDB) có thể
+        // treo vĩnh viễn -> dùng localStorage. Bản web giữ nguyên mặc định.
+        const auth = tkIsNativeApp() ? initializeAuth(app, { persistence: browserLocalPersistence }) : getAuth(app);
         const db = getFirestore(app);
 
         // ===== Đăng nhập NATIVE trong app iOS (Capacitor) =====

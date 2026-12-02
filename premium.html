@@ -53,6 +53,8 @@
         .ck-qr { text-align: center; margin-top: 14px; }
         .ck-qr img { width: 240px; max-width: 80vw; height: auto; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; }
         .ck-qr p { margin-top: 8px; font-size: 12.5px; color: var(--ink-3); }
+        .ck-dl { margin-top: 10px; background: var(--red); color: #fff; border: none; border-radius: 10px; padding: 11px 18px; font-weight: 800; font-size: 14px; cursor: pointer; font-family: inherit; }
+        .ck-dl:active { transform: scale(.98); }
         .ck-note { margin-top: 14px; background: var(--red-soft); border: 1px dashed var(--red); color: var(--red-dark); border-radius: 12px; padding: 12px 13px; font-size: 13px; line-height: 1.6; }
         .ck-ok { margin-top: 14px; background: #ECFDF5; border: 1px solid #059669; color: #065F46; border-radius: 12px; padding: 12px 13px; font-size: 13.5px; line-height: 1.6; }
     </style>
@@ -133,7 +135,7 @@
 <script type="module">
     import { auth, db } from "./firebase.js";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-    import { doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+    import { doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp, collection, addDoc, increment } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
     import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-functions.js";
 
     /* =====================================================================
@@ -202,6 +204,31 @@
         return 'https://img.vietqr.io/image/' + TK_BANK_ID + '-' + TK_BANK_ACC + '-compact2.png?amount=' + amount +
             '&addInfo=' + encodeURIComponent(memo) + '&accountName=' + encodeURIComponent(TK_BANK_NAME);
     }
+    /* Tải mã QR về máy: img.vietqr.io trả SVG — vẽ lại ra PNG 2x để
+       lưu vào thư viện ảnh; app ngân hàng quét lại được từ ảnh đã lưu. */
+    async function tkDownloadQR(svgUrl, code) {
+        const fname = 'VietQR-' + code + '.png';
+        const save = (blob) => {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob); a.download = fname;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        };
+        try {
+            const resp = await fetch(svgUrl);
+            const blob = await resp.blob();
+            if (!/svg/.test(blob.type)) { save(blob); return; }
+            const url = URL.createObjectURL(blob);
+            const im = new Image();
+            await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = url; });
+            const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1280;
+            const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+            cx.drawImage(im, 0, 0, cv.width, cv.height);
+            URL.revokeObjectURL(url);
+            cv.toBlob((b) => { if (b) save(b); else window.open(svgUrl, '_blank'); }, 'image/png');
+        } catch (_) { window.open(svgUrl, '_blank'); }
+    }
+
     function tkFmtVND(n) { return Number(n).toLocaleString('vi-VN') + '₫'; }
     function esc(s) {
         return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -415,6 +442,10 @@
         img.alt = 'VietQR — ' + memo;
         const qrNote = document.createElement('p'); qrNote.textContent = t('premium_qr_note');
         qrWrap.appendChild(img); qrWrap.appendChild(qrNote);
+        const qrDl = document.createElement('button');
+        qrDl.className = 'ck-dl'; qrDl.type = 'button'; qrDl.textContent = t('premium_qr_download');
+        qrDl.addEventListener('click', () => tkDownloadQR(img.src, o.code));
+        qrWrap.appendChild(qrDl);
         body.appendChild(qrWrap);
 
         const manHead = document.createElement('p'); manHead.className = 'ck-head'; manHead.textContent = t('premium_manual_head');
@@ -449,13 +480,30 @@
         } else {
             const paid = document.createElement('button');
             paid.className = 'step-btn'; paid.type = 'button'; paid.textContent = t('premium_paid_btn');
-            paid.addEventListener('click', () => {
-                /* "Tôi đã chuyển khoản" CHỈ ghi nhận phía client — KHÔNG tự mở
-                   Premium; kích hoạt do SePay webhook thực hiện, trang này
-                   biết qua onSnapshot hồ sơ (giống hệt Sora). */
+            paid.addEventListener('click', async () => {
+                /* "Tôi đã chuyển khoản": ghi nhận phía client (ack) + GỬI TIN
+                   NHẮN thẳng vào luồng chat với Admin ("tôi đã chuyển khoản —
+                   đơn ..., số tiền ...") rồi mở khung chat. Admin thấy tin
+                   trong Hộp thư hỗ trợ ở trang quản trị là biết kiểm tra ngân
+                   hàng và mở Premium tay — đường dự phòng khi SePay webhook
+                   lỗi. Premium vẫn chỉ do Admin/webhook mở, client không tự mở. */
                 o.ack = true;
                 tkPendingSave(o);
-                renderCheckout(o, restored);
+                const text = t('premium_paid_chat_msg')
+                    .replace('{code}', o.code)
+                    .replace('{amount}', tkFmtVND(o.amount));
+                try {
+                    const at = new Date().toISOString();
+                    const uid = currentUser.uid;
+                    await addDoc(collection(db, 'chats', uid, 'messages'), { from: 'user', text: text, at: at });
+                    await setDoc(doc(db, 'chats', uid), {
+                        userName: (currentProfile && currentProfile.name) || currentUser.displayName || '',
+                        userEmail: (currentProfile && currentProfile.email) || currentUser.email || '',
+                        memberCode: (currentProfile && currentProfile.memberCode) || '',
+                        lastText: text, lastAt: at, unreadAdmin: increment(1)
+                    }, { merge: true });
+                } catch (e) { console.error('Gửi tin báo chuyển khoản lỗi:', e); }
+                window.location.href = 'chat.html';
             });
             btns.appendChild(paid);
         }

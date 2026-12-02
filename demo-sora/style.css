@@ -365,3 +365,6 @@ input:focus, select:focus { outline: none; border-color: var(--gold) !important;
 /* Locked-exam badge wording per language (base rule lives in index.html) */
 html[lang="id"] .exam-locked::after{content:"🔒 Buka Kunci"}
 html[lang="en"] .exam-locked::after{content:"🔒 Unlock"}
+
+/* Chặn zoom khi chạm đúp (double-tap zoom) trong app */
+html, body { touch-action: manipulation; }

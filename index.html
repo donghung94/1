@@ -5,7 +5,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Tokutei Kensetsu</title>
   <link rel="icon" href="icon-192.png">
   <meta name="theme-color" content="#F4F4F1">
@@ -465,28 +465,6 @@
         <p style="margin: 10px 0 0 0; font-size: 13px; color: #5A5A55; text-align: center;" data-i18n="free_limit_note">Tài khoản miễn phí: làm được 5 câu mỗi đề. Nâng cấp Premium để làm trọn bộ đề.</p>
     </div>
 </div>
-  <!-- 👤 KHU TÀI KHOẢN: chỉ hiện khi ĐÃ đăng nhập (module xác thực ở đầu
-       trang bật lên sau khi đọc được hồ sơ); khách không thấy khu này.
-       Gồm email tài khoản + Đăng xuất + Xóa tài khoản (Apple Guideline
-       5.1.1: app cho tạo tài khoản thì phải cho xóa ngay trong app). -->
-  <style>
-    .acct-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 14px;border-radius:12px;background:#fff;color:#191919;font-weight:700;font-size:14.5px;border:1.5px solid #E7E7E0;cursor:pointer;font-family:inherit;width:100%}
-    .acct-btn:active{transform:translateY(1px)}
-    .acct-btn.danger{color:#C8102E;border-color:#C8102E;background:#FDF3F4}
-    .acct-btn[disabled]{opacity:.6;cursor:wait}
-    .acct-msg{margin:10px 0 0;font-size:13.5px;line-height:1.55}
-    .acct-msg.err{color:#A50D26;font-weight:700}
-  </style>
-  <div class="card" id="account-section" style="display:none">
-    <h2 data-i18n="account_title">👤 Tài khoản</h2>
-    <p id="account-email" style="margin:0 0 12px;font-size:14px;color:#5A5A55;font-weight:700;word-break:break-all;"></p>
-    <div style="display:flex;flex-direction:column;gap:10px;">
-      <button class="acct-btn" id="btn-logout" type="button" data-i18n="btn_logout">🚪 Đăng xuất</button>
-      <button class="acct-btn danger" id="btn-delete-account" type="button" data-i18n="btn_delete_account">🗑️ Xóa tài khoản</button>
-    </div>
-    <p class="acct-msg" id="account-msg"></p>
-  </div>
-
   <!-- 📢 KHỐI THÔNG BÁO CHUNG: nội dung do Admin đăng trong Dashboard (Firestore
        config/announcement), hiện cho TẤT CẢ mọi người kể cả khách. Chưa có thông báo
        hoặc đọc lỗi -> banner ẩn hoàn toàn (mặc định ẩn, script dưới đây mới bật lên). -->
@@ -766,7 +744,7 @@
 
 /* Nút chat nổi góc dưới phải — khách bấm vào sẽ sang trang đăng nhập,
    học viên đã đăng nhập vào thẳng chat.html; huy hiệu = số tin Admin chưa đọc */
-.chat-fab { position: fixed; right: 16px; bottom: 18px; z-index: 900; width: 56px; height: 56px; border-radius: 50%; background: #C8102E; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 26px; text-decoration: none; box-shadow: 0 6px 18px rgba(120,10,30,.35); border: 2px solid #fff; }
+.chat-fab { position: fixed; right: 16px; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 900; width: 56px; height: 56px; border-radius: 50%; background: #C8102E; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 26px; text-decoration: none; box-shadow: 0 6px 18px rgba(120,10,30,.35); border: 2px solid #fff; }
 .chat-fab:active { transform: translateY(1px); }
 .chat-fab-badge { position: absolute; top: -4px; left: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; background: #191919; color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
 .chat-fab-close { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #666; font-size: 11px; font-weight: 700; line-height: 1; display: flex; align-items: center; justify-content: center; border: 1px solid #ddd; box-shadow: 0 1px 4px rgba(0,0,0,.2); cursor: pointer; z-index: 2; }
@@ -912,5 +890,20 @@
   })();
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js').catch(function(){});});}</script>
+
+  <style>
+    body { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+    .tk-bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 950; display: flex; background: rgba(255,255,255,.97); border-top: 1.5px solid #C9A24B; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -4px 16px rgba(20,16,10,.08); font-family: "Be Vietnam Pro","Noto Sans JP",sans-serif; }
+    .tbn-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px; border-radius: 12px; text-decoration: none; color: #5A5A55; font-size: 11.5px; font-weight: 700; }
+    .tbn-item .tbn-ico { font-size: 21px; line-height: 1.15; }
+    .tbn-item.active { color: #C8102E; background: #FFF9EE; }
+    .tbn-item:active { transform: translateY(1px); }
+  </style>
+  <!-- Thanh điều hướng dưới: trái Nâng cấp | giữa Trang chủ | phải Cài đặt -->
+  <nav class="tk-bottom-nav">
+    <a href="premium.html" class="tbn-item"><span class="tbn-ico">⭐</span><span data-i18n="nav_upgrade">Nâng cấp</span></a>
+    <a href="index.html" class="tbn-item active"><span class="tbn-ico">🏠</span><span data-i18n="nav_home">Trang chủ</span></a>
+    <a href="settings.html" class="tbn-item"><span class="tbn-ico">⚙️</span><span data-i18n="nav_settings">Cài đặt</span></a>
+  </nav>
 </body>
 </html>

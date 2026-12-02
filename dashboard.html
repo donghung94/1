@@ -273,7 +273,7 @@
     // ===== Cổng Admin: chưa đăng nhập hoặc không có role 'admin' -> về trang chủ ngay, không hiện dữ liệu =====
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
     import { getFirestore, collection, getDocs, doc, getDoc, setDoc, addDoc, updateDoc, onSnapshot, query, orderBy, limit, increment } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getAuth, initializeAuth, browserLocalPersistence, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
     const firebaseConfig = {
         apiKey: "AIzaSyALblbqW_VrZh2r7sPJ8Q6XT2fGbk0dsFg",
@@ -286,7 +286,12 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
-    const auth = getAuth(app);
+    // Bản native (WKWebView): dùng chung kiểu lưu phiên localStorage như
+    // login/firebase.js — mặc định IndexedDB treo vĩnh viễn trong app,
+    // khiến onAuthStateChanged không bao giờ chạy ("Đang kiểm tra quyền
+    // quản trị..." đứng yên). Bản web giữ nguyên mặc định.
+    const TK_NATIVE = (() => { try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; } })();
+    const auth = TK_NATIVE ? initializeAuth(app, { persistence: browserLocalPersistence }) : getAuth(app);
 
     onAuthStateChanged(auth, async (user) => {
         if (!user) {

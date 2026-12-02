@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Chat hỗ trợ - Tokutei Kensetsu</title>
     <link rel="icon" href="../icon-192.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,7 +17,7 @@
             --bronze:#C9A24B; --cream:#FFF9EE;
         }
         * { box-sizing: border-box; }
-        body { font-family: "Be Vietnam Pro","Noto Sans JP",sans-serif; background: var(--bg); margin: 0; padding: 12px; color: var(--ink); }
+        body { font-family: "Be Vietnam Pro","Noto Sans JP",sans-serif; background: var(--bg); margin: 0; padding: calc(12px + env(safe-area-inset-top, 0px)) 12px 12px; color: var(--ink); }
         .container { max-width: 640px; margin: auto; display: flex; flex-direction: column; min-height: calc(100vh - 24px); }
         .c-head { display: flex; align-items: center; gap: 12px; margin: 4px 0 12px; }
         .back-link { display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border-radius: 999px; background: var(--card); border: 1.5px solid var(--bronze); color: var(--red); font-weight: 700; font-size: 13px; text-decoration: none; white-space: nowrap; }

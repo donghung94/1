@@ -2,10 +2,10 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Quản Trị Viên - Tokutei Kensetsu</title>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #F4F4F1; margin: 0; padding: 10px; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #F4F4F1; margin: 0; padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 10px; }
         .container { max-width: 1200px; margin: auto; background: white; padding: 15px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
         
         .header { display: flex; flex-direction: column; border-bottom: 2px solid #eee; padding-bottom: 15px; margin-bottom: 20px; }
@@ -32,6 +32,7 @@
         .btn-unban { background: #10b981; }
         .btn-premium { background: #8b5cf6; }
         .btn-refresh { background: #64748b; }
+        .btn-back { background: #fff; color: #C8102E; border: 1.5px solid #C9A24B; text-decoration: none; }
         
         .action-group { display: flex; gap: 5px; flex-wrap: wrap; }
         
@@ -78,7 +79,7 @@
     <div class="header">
         <div class="header-top">
             <h2 style="margin:0;">Quản Lý Học Viên 海洋（かいよう）土木（どぼく）</h2>
-            <button class="btn btn-refresh" onclick="location.reload()">🔄 Làm mới</button>
+            <span style="display:flex; gap:8px; flex-wrap:wrap;"><a class="btn btn-back" href="dashboard.html">← Quay lại</a><button class="btn btn-refresh" onclick="location.reload()">🔄 Làm mới</button></span>
         </div>
         
         <div class="search-container">

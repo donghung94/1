@@ -25,7 +25,7 @@
         }
 
         .pro-header {
-            background: var(--pro-dark); color: white; padding: 10px;
+            background: var(--pro-dark); color: white; padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 10px;
             display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;
         }
         .status-bar { background: var(--pro-green); color: white; padding: 6px 12px; font-size: 12px; display: flex; justify-content: space-between; flex-shrink: 0; }

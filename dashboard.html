@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Bảng điều khiển Admin - Tokutei Kensetsu</title>
     <link rel="icon" href="icon-192.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,7 +18,7 @@
             --radius:18px;
         }
         * { box-sizing: border-box; }
-        body { font-family: "Be Vietnam Pro","Noto Sans JP",sans-serif; background: var(--bg); margin: 0; padding: 12px; color: var(--ink); }
+        body { font-family: "Be Vietnam Pro","Noto Sans JP",sans-serif; background: var(--bg); margin: 0; padding: calc(12px + env(safe-area-inset-top, 0px)) 12px 12px; color: var(--ink); }
         .container { max-width: 640px; margin: auto; }
 
         .dash-head { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; }
@@ -112,7 +112,9 @@
     <!-- Chỉ hiện sau khi đã xác thực role === 'admin'; không phải admin sẽ bị chuyển về index.html -->
     <div id="dash-root" class="panel" style="display:none">
         <div class="stats">
-            <div class="stat"><div class="stat-num" id="d-visits">–</div><div class="stat-label">Lượt truy cập</div></div>
+            <div class="stat"><div class="stat-num" id="d-visits-day">–</div><div class="stat-label">Lượt truy cập hôm nay</div></div>
+            <div class="stat"><div class="stat-num" id="d-visits-month">–</div><div class="stat-label">Lượt truy cập tháng này</div></div>
+            <div class="stat"><div class="stat-num" id="d-visits">–</div><div class="stat-label">Tổng lượt truy cập</div></div>
             <div class="stat"><div class="stat-num brown" id="d-total">–</div><div class="stat-label">Thành viên đã đăng ký</div></div>
             <div class="stat"><div class="stat-num gold" id="d-premium">–</div><div class="stat-label">Tài khoản Premium</div></div>
             <div class="stat"><div class="stat-num" id="d-trial">–</div><div class="stat-label">Học thử</div></div>
@@ -238,13 +240,19 @@
     function dashRender() {
         const kw = (document.getElementById('d-search').value || '').trim().toLowerCase();
         const filtered = window.__dashUsers.filter(u => dashMatch(u, kw));
-        const shown = filtered.slice(0, 50); // Vẽ tối đa 50 dòng; tìm kiếm vẫn quét toàn bộ danh sách đã nạp
+        const expanded = !!window.__dashExpanded || kw.length > 0; // Mặc định gọn 5 dòng; bấm Xem thêm hoặc khi tìm kiếm thì mở tối đa 50
+        const shown = filtered.slice(0, expanded ? 50 : 5);
         document.getElementById('d-count').textContent =
             'Hiển thị ' + shown.length + ' / ' + filtered.length + ' thành viên' + (kw ? ' khớp "' + kw + '"' : '');
         if (!shown.length) {
             document.getElementById('d-list').innerHTML = '<div class="d-empty">Không tìm thấy thành viên nào.</div>';
             return;
         }
+        const moreBtn = (!expanded && filtered.length > shown.length)
+            ? '<button type="button" id="d-more" style="display:block;margin:12px auto 2px;padding:10px 22px;border-radius:999px;border:1.5px solid var(--bronze);background:var(--cream);color:var(--red);font-weight:800;font-size:13.5px;cursor:pointer;font-family:inherit;">Xem thêm (' + (filtered.length - shown.length) + ')</button>'
+            : ((expanded && !kw && filtered.length > 5)
+                ? '<button type="button" id="d-less" style="display:block;margin:12px auto 2px;padding:10px 22px;border-radius:999px;border:1.5px solid var(--bronze);background:#fff;color:var(--ink-2);font-weight:800;font-size:13.5px;cursor:pointer;font-family:inherit;">Thu gọn</button>'
+                : '');
         document.getElementById('d-list').innerHTML = shown.map(u => {
             const name = u.name || 'Học viên mới';
             const initial = name.trim().charAt(0).toUpperCase() || 'H';
@@ -264,7 +272,11 @@
                 '</div>' +
                 '<div class="d-user-side">' + chip + (dateTxt ? '<span class="d-user-date">' + dateTxt + '</span>' : '') + '</div>' +
             '</div>';
-        }).join('');
+        }).join('') + moreBtn;
+        const mb = document.getElementById('d-more');
+        if (mb) mb.addEventListener('click', () => { window.__dashExpanded = true; dashRender(); });
+        const lb = document.getElementById('d-less');
+        if (lb) lb.addEventListener('click', () => { window.__dashExpanded = false; dashRender(); });
     }
     document.getElementById('d-search').addEventListener('input', dashRender);
 </script>
@@ -306,10 +318,19 @@
             }
 
             // Lượt truy cập (đếm từ khi tính năng này hoạt động; chưa có dữ liệu thì là 0)
-            let visits = 0;
+            let visits = 0, visitsDay = 0, visitsMonth = 0;
             try {
                 const vSnap = await getDoc(doc(db, "stats", "visits"));
-                if (vSnap.exists() && typeof vSnap.data().total === 'number') visits = vSnap.data().total;
+                if (vSnap.exists()) {
+                    const vd = vSnap.data();
+                    if (typeof vd.total === 'number') visits = vd.total;
+                    const jstParts = {};
+                    new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(p => { jstParts[p.type] = p.value; });
+                    const dKey = 'd_' + jstParts.year + jstParts.month + jstParts.day;
+                    const mKey = 'm_' + jstParts.year + jstParts.month;
+                    if (typeof vd[dKey] === 'number') visitsDay = vd[dKey];
+                    if (typeof vd[mKey] === 'number') visitsMonth = vd[mKey];
+                }
             } catch (e) { /* Không đọc được bộ đếm: hiển thị 0 */ }
 
             const snap = await getDocs(collection(db, "users"));
@@ -321,6 +342,8 @@
             const total = users.length;
             const premium = users.filter(u => dashPremiumActive(u)).length;
             document.getElementById('d-visits').textContent = visits;
+            document.getElementById('d-visits-day').textContent = visitsDay;
+            document.getElementById('d-visits-month').textContent = visitsMonth;
             document.getElementById('d-total').textContent = total;
             document.getElementById('d-premium').textContent = premium;
             document.getElementById('d-trial').textContent = total - premium;

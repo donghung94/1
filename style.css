@@ -26,7 +26,7 @@
 body.mono{margin:0;background:var(--bg);color:var(--fg);
   font-family:"Be Vietnam Pro","Noto Sans JP",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   -webkit-font-smoothing:antialiased}
-.header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;
+.header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
   border-bottom:1px solid var(--line);background:rgba(244,244,241,.94);position:sticky;top:0;z-index:5;
   border-top:4px solid var(--red);border-image:linear-gradient(90deg,var(--amber),var(--gold) 30%,var(--red) 72%,var(--red-dark)) 1}
 .brand{display:flex;align-items:center;gap:12px}
@@ -342,7 +342,7 @@ input:focus, select:focus { outline: none; border-color: var(--gold) !important;
 .lang-switch:active{transform:translateY(1px)}
 
 /* --- Language picker page --- */
-.lang-wrap{max-width:480px;margin:0 auto;padding:28px 16px 40px}
+.lang-wrap{max-width:480px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top, 0px)) 16px 40px}
 .lang-head{text-align:center;margin-bottom:22px}
 .lang-logo{margin:0 auto 12px;width:64px;height:64px;border-radius:18px}
 .lang-logo img{width:54px;height:54px}

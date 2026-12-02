@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title data-i18n-title="premium_title">⭐ Nâng cấp Premium – Tokutei Kensetsu</title>
     <link rel="icon" href="icon-192.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,7 +18,7 @@
             --cream:#FFF9EE; --cream-2:#FDEFD2;
         }
         * { box-sizing: border-box; }
-        body { font-family: "Be Vietnam Pro","Noto Sans JP",sans-serif; background: var(--bg); margin: 0; padding: 12px; color: var(--ink); }
+        body { font-family: "Be Vietnam Pro","Noto Sans JP",sans-serif; background: var(--bg); margin: 0; padding: calc(12px + env(safe-area-inset-top, 0px)) 12px 12px; color: var(--ink); }
         .container { max-width: 640px; margin: auto; }
         .g-head { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; }
         .back-link { display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border-radius: 999px; background: var(--card); border: 1.5px solid var(--bronze); color: var(--red); font-weight: 700; font-size: 13px; text-decoration: none; white-space: nowrap; }
@@ -133,7 +133,7 @@
 <script type="module">
     import { auth, db } from "./firebase.js";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-    import { doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+    import { doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
     import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-functions.js";
 
     /* =====================================================================
@@ -271,6 +271,33 @@
     function profileName() {
         return (currentProfile && currentProfile.name) || (currentUser && currentUser.displayName) || 'Học viên';
     }
+
+    /* Tu chua ket "chua co email": tai lai Auth + ho so; neu Auth co email
+       ma ho so trong thi ghi bo sung vao ho so; neu ca hai deu trong thi
+       cho nguoi dung NHAP email ngay tai trang va luu vao ho so, roi mua
+       tiep — khong con duong cut nhu ban cu (chi bao dang xuat). */
+    async function ensureEmail() {
+        if (profileEmail()) return profileEmail();
+        try { if (currentUser && currentUser.reload) await currentUser.reload(); } catch (_) {}
+        try {
+            const snap = await getDoc(doc(db, 'users', currentUser.uid));
+            if (snap.exists()) currentProfile = snap.data();
+        } catch (_) {}
+        if (currentProfile && !currentProfile.email && currentUser && currentUser.email) {
+            try { await updateDoc(doc(db, 'users', currentUser.uid), { email: currentUser.email }); currentProfile.email = currentUser.email; } catch (_) {}
+        }
+        if (profileEmail()) return profileEmail();
+        const entered = window.prompt('Tài khoản của bạn chưa có email. Nhập email của bạn để mua gói — đơn hàng và Premium sẽ gắn với email này:', '');
+        if (!entered) return '';
+        const em = String(entered).trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { shopMsg('Email chưa đúng định dạng, bạn nhập lại giúp mình nhé.', true); return ''; }
+        try {
+            await setDoc(doc(db, 'users', currentUser.uid), { email: em }, { merge: true });
+            if (!currentProfile) currentProfile = {};
+            currentProfile.email = em;
+        } catch (_) { return ''; }
+        return em;
+    }
     function isPremiumNow() {
         // Admin được gộp vào Premium như index/exam (role nằm trong hồ sơ).
         return tkEffectivePremium(currentProfile) || (currentProfile && currentProfile.role === 'admin');
@@ -307,7 +334,11 @@
     async function startCheckout() {
         if (creatingOrder) return;
         if (isPremiumNow()) { renderPremium(false); return; }
-        if (!profileEmail()) { shopMsg(t('premium_no_email'), true); return; }
+        if (!profileEmail()) {
+            const em = await ensureEmail();
+            if (!em) { const m = document.getElementById('pm-msg'); if (m && !m.textContent) shopMsg(t('premium_no_email'), true); return; }
+            shopMsg('', false);
+        }
         const pend = tkPendingLoad();
         if (pend && pend.uid === currentUser.uid) { renderCheckout(pend, true); return; }
         if (pend) tkPendingClear(); // đơn chờ của tài khoản khác
@@ -623,6 +654,9 @@
             // là trang này tự lật sang trạng thái thành công, không cần tải lại.
             onSnapshot(doc(db, 'users', user.uid), (snap) => {
                 currentProfile = snap.exists() ? snap.data() : null;
+                if (currentProfile && !currentProfile.email && user.email) {
+                    try { updateDoc(doc(db, 'users', user.uid), { email: user.email }); currentProfile.email = user.email; } catch (_) {}
+                }
                 if (isPremiumNow()) {
                     const pend = tkPendingLoad();
                     renderPremium(!!(pend && pend.uid === user.uid));

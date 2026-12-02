@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Tokutei Kensetsu — luyện thi Tokutei Gino 2 xây dựng cấp tốc</title>
   <link rel="icon" href="../icon-192.png">
   <meta name="theme-color" content="#F4F4F1">
@@ -257,7 +257,7 @@
     input:checked + .slider-small:before { transform: translateX(16px); }
     
     .header {
-        display: flex !important; flex-direction: column !important; padding: 10px 15px !important; background: rgba(244,244,241,.97); border-bottom: 2px solid #C9A24B; align-items: stretch !important; 
+        display: flex !important; flex-direction: column !important; padding: calc(10px + env(safe-area-inset-top, 0px)) 15px 10px !important; background: rgba(244,244,241,.97); border-bottom: 2px solid #C9A24B; align-items: stretch !important; 
     }
     .header-top, .header-bottom {
         display: flex !important; flex-direction: row !important; justify-content: space-between !important; align-items: center !important; width: 100% !important;

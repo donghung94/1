@@ -413,8 +413,8 @@
                     });
                 } else {
                     // B. Nếu là máy mới hoàn toàn
-                    if (!isAdmin && deviceCount >= 1) {
-                        // Chặn ngay vì đã đủ 1 máy
+                    if (!isAdmin && deviceCount >= 2) {
+                        // Chặn ngay vì đã đủ 2 máy (nâng từ 1 lên 2 — chốt của anh 2026-12-03)
                         await signOut(auth);
                         throw new Error(t("err_device_limit_login"));
                     } else {
@@ -464,7 +464,7 @@
                                     addedAt: serverTimestamp(),
                                     last_login: serverTimestamp()
                                 },
-                                device_count: 1
+                                device_count: deviceCount + 1
                             });
                         }
                     }

@@ -68,7 +68,7 @@
                     const currentDeviceId = localStorage.getItem('my_device_id');
                     const devices = data.devices || {};
 
-                    if (!isAdmin && data.device_count >= 1 && !devices[currentDeviceId]) {
+                    if (!isAdmin && data.device_count >= 2 && !devices[currentDeviceId]) {
                         alert(t("alert_device_invalid"));
                         resolveProgressStore(null);
                         await signOut(auth);

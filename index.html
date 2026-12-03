@@ -240,7 +240,7 @@
                     const devices = data.devices || {};
 
                     // 1. Kiểm tra thiết bị
-                    if (!isAdmin && data.device_count >= 1 && !devices[currentDeviceId]) {
+                    if (!isAdmin && data.device_count >= 2 && !devices[currentDeviceId]) {
                         alert(t("alert_device_index"));
                         await signOut(auth);
                         location.href = "login.html";

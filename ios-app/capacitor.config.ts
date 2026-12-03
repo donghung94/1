@@ -9,7 +9,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 //   (null = lifetime) — the IAP backend path must write the same two fields.
 const config: CapacitorConfig = {
   appId: 'com.donghung.tokuteikensetsu',
-  appName: 'Tokutei Kensetsu',
+  appName: 'Tokutei Gino',
   webDir: 'www',
   plugins: {
     // REQUIRED by @capacitor-firebase/authentication: without this providers

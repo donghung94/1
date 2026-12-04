@@ -322,7 +322,7 @@ ruby rt{color:var(--ink);font-size:.55em;font-weight:400}
 input:focus, select:focus { outline: none; border-color: var(--gold) !important; }
 
 /* --- Hero header (trang chủ) --- */
-.hero-header{background:linear-gradient(160deg,#FFF9EE,#FDEFD2);border-bottom:1.5px solid var(--bronze);padding:16px 16px 14px}
+.hero-header{background:linear-gradient(160deg,#FFF9EE,#FDEFD2);border-bottom:1.5px solid var(--bronze);padding:calc(16px + env(safe-area-inset-top, 0px)) 16px 14px}
 .hero-top{display:flex;align-items:center;gap:12px}
 .hero-logo{width:56px;height:56px;border-radius:16px;background:#fff;border:1.5px solid var(--bronze);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
 .hero-logo img{width:48px;height:48px;object-fit:contain}

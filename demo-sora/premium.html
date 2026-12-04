@@ -56,6 +56,15 @@
         .ck-dl { margin-top: 10px; background: var(--red); color: #fff; border: none; border-radius: 10px; padding: 11px 18px; font-weight: 800; font-size: 14px; cursor: pointer; font-family: inherit; }
         .ck-dl:active { transform: scale(.98); }
         .ck-note { margin-top: 14px; background: var(--red-soft); border: 1px dashed var(--red); color: var(--red-dark); border-radius: 12px; padding: 12px 13px; font-size: 13px; line-height: 1.6; }
+        .pay-help { margin-top: 20px; text-align: center; }
+        .pay-help-text { font-size: 13.5px; color: var(--ink-2); margin: 0 0 10px; }
+        .pay-help-icons { display: flex; justify-content: center; gap: 18px; }
+        .pay-help-icons a { display: flex; flex-direction: column; align-items: center; gap: 5px; text-decoration: none; font-size: 11.5px; font-weight: 600; color: var(--ink-2); }
+        .pay-help-ic { width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(20,16,10,.16); }
+        .pay-help-ic svg { width: 26px; height: 26px; fill: #fff; }
+        .pay-help-ic.zalo { background: #0068ff; color: #fff; font-weight: 800; font-size: 13.5px; }
+        .pay-help-ic.fb { background: #1877f2; }
+        .pay-help-ic.tiktok { background: #000; }
         .ck-ok { margin-top: 14px; background: #ECFDF5; border: 1px solid #059669; color: #065F46; border-radius: 12px; padding: 12px 13px; font-size: 13.5px; line-height: 1.6; }
     </style>
 </head>
@@ -129,6 +138,10 @@
         <h2 data-i18n="premium_order_title">Đơn hàng của bạn</h2>
         <p id="pm-pending-note" data-i18n="premium_pending_note" style="display:none">Bạn đang có một đơn chờ thanh toán — hoàn tất chuyển khoản theo thông tin dưới đây:</p>
         <div id="pm-ck-body"></div>
+        <div class="pay-help" id="pm-pay-help">
+            <p class="pay-help-text" data-i18n="premium_help_pay">Chưa biết cách thanh toán? Liên hệ để được tư vấn:</p>
+            <div class="pay-help-icons" id="pm-pay-help-icons"></div>
+        </div>
     </div>
 </div>
 
@@ -146,6 +159,30 @@
          - kích hoạt Premium do SePay webhook (backend) làm — CLIENT KHÔNG
            TỰ MỞ PREMIUM; trang này biết tin qua onSnapshot hồ sơ users/{uid}.
        ===================================================================== */
+
+    /* ===== LIÊN HỆ TƯ VẤN THANH TOÁN (Zalo/Facebook/TikTok) =====
+       Link lấy từ Firestore config/contacts (Dashboard quản trị chỉnh);
+       kênh nào trống thì ẩn nút. Zalo/TikTok có link mặc định của app. */
+    const PAY_HELP_CHANNELS = [
+        { key: 'zalo',   label: 'Zalo',     cls: 'zalo',   inner: 'Zalo', def: 'https://zalo.me/07090778422' },
+        { key: 'fb',     label: 'Facebook', cls: 'fb',     inner: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>', def: '' },
+        { key: 'tiktok', label: 'TikTok',   cls: 'tiktok', inner: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>', def: 'https://www.tiktok.com/@tiengnhatthucchien' }
+    ];
+    (async () => {
+        const wrap = document.getElementById('pm-pay-help-icons');
+        if (!wrap) return;
+        let cfg = {};
+        try { const s = await getDoc(doc(db, 'config', 'contacts')); if (s.exists()) cfg = s.data(); } catch (e) { /* dùng mặc định */ }
+        PAY_HELP_CHANNELS.forEach(ch => {
+            const url = String(cfg[ch.key] || ch.def || '').trim();
+            if (!url) return;
+            const a = document.createElement('a');
+            a.href = url; a.target = '_blank'; a.rel = 'noopener';
+            a.innerHTML = '<span class="pay-help-ic ' + ch.cls + '">' + ch.inner + '</span>' + ch.label;
+            wrap.appendChild(a);
+        });
+        if (!wrap.children.length) document.getElementById('pm-pay-help').style.display = 'none';
+    })();
 
     /* ===== HẰNG SỐ GÓI + NGÂN HÀNG — CHỈNH GIÁ/GÓI CHỈ Ở ĐÂY ===== */
     const TK_PACKAGE_ID = 'lifetime';          // Tokutei chỉ bán 1 gói: Trọn đời

@@ -159,6 +159,10 @@
             <input id="ct-zalo" class="editor-input" type="url" placeholder="https://zalo.me/...">
         </div>
         <div class="editor-field">
+            <label for="ct-tiktok">TikTok</label>
+            <input id="ct-tiktok" class="editor-input" type="url" placeholder="https://www.tiktok.com/@...">
+        </div>
+        <div class="editor-field">
             <label for="ct-line">LINE</label>
             <input id="ct-line" class="editor-input" type="url" placeholder="https://line.me/...">
         </div>
@@ -392,6 +396,7 @@
             const ctFb = document.getElementById('ct-fb');
             const ctZalo = document.getElementById('ct-zalo');
             const ctLine = document.getElementById('ct-line');
+            const ctTiktok = document.getElementById('ct-tiktok');
             const ctStatus = document.getElementById('ct-status');
             ctPanel.style.display = 'block';
             try {
@@ -401,6 +406,7 @@
                     ctFb.value = c.fb || '';
                     ctZalo.value = c.zalo || '';
                     ctLine.value = c.line || '';
+                    ctTiktok.value = c.tiktok || '';
                 }
             } catch (e) {
                 ctStatus.textContent = '⚠️ Không đọc được liên hệ hiện tại: ' + e.message;
@@ -412,6 +418,7 @@
                         fb: ctFb.value.trim(),
                         zalo: ctZalo.value.trim(),
                         line: ctLine.value.trim(),
+                        tiktok: ctTiktok.value.trim(),
                         updatedAt: new Date().toISOString()
                     }, { merge: true });
                     ctStatus.textContent = '✅ Đã lưu liên hệ — trang Hướng dẫn học sẽ dùng link mới.';

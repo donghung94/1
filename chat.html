@@ -34,6 +34,7 @@
         .composer button { padding: 0 20px; border: none; border-radius: 12px; background: var(--red); color: #fff; font-weight: 800; font-size: 14.5px; cursor: pointer; font-family: inherit; }
         .composer button:active { transform: translateY(1px); }
         .chat-loading { text-align: center; color: var(--ink-3); font-size: 13px; padding: 20px 0; }
+        .msg-seen { align-self: flex-end; font-size: 11px; font-weight: 700; color: var(--ink-3); margin-top: -4px; }
     </style>
 </head>
 <body>
@@ -67,6 +68,7 @@
     const input = document.getElementById('chat-input');
     const sendBtn = document.getElementById('chat-send');
     let uid = null, profile = {}, sending = false;
+    let lastMsgs = [], adminSeenAt = null, userSeenAtMine = null, seenMarkFor = '';
 
     function fmtTime(iso) {
         try { return new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }); }
@@ -82,6 +84,7 @@
             box.appendChild(empty);
             return;
         }
+        lastMsgs = msgs;
         msgs.forEach(m => {
             const div = document.createElement('div');
             const mine = m.from !== 'admin';
@@ -95,7 +98,25 @@
             div.appendChild(body);
             box.appendChild(div);
         });
+        // "Đã xem": tin cuối là của mình và Admin đã xem sau thời điểm gửi tin đó
+        const lastMine = msgs.length && msgs[msgs.length - 1].from !== 'admin' ? msgs[msgs.length - 1] : null;
+        if (lastMine && adminSeenAt && adminSeenAt >= lastMine.at) {
+            const seen = document.createElement('div');
+            seen.className = 'msg-seen';
+            seen.textContent = '✓✓ ' + t('chat_seen') + ' · ' + fmtTime(adminSeenAt);
+            box.appendChild(seen);
+        }
         box.scrollTop = box.scrollHeight;
+    }
+
+    // Đánh dấu "đã xem" cho Admin: cập nhật userSeenAt khi có tin Admin mới hơn mốc đã ghi
+    async function markUserSeen(threadRef) {
+        const lastAdmin = [...lastMsgs].reverse().find(m => m.from === 'admin');
+        if (!lastAdmin) return;
+        if (userSeenAtMine && userSeenAtMine >= lastAdmin.at) return;
+        if (seenMarkFor === lastAdmin.at) return;
+        seenMarkFor = lastAdmin.at;
+        try { await setDoc(threadRef, { userSeenAt: new Date().toISOString() }, { merge: true }); } catch (e) {}
     }
 
     async function sendMessage() {
@@ -110,7 +131,7 @@
             await setDoc(threadRef, {
                 userName: profile.name || '', userEmail: profile.email || '',
                 memberCode: profile.memberCode || '',
-                lastText: text, lastAt: at, unreadAdmin: increment(1)
+                lastText: text, lastAt: at, lastFrom: 'user', unreadAdmin: increment(1)
             }, { merge: true });
             input.value = '';
         } catch (e) {
@@ -140,15 +161,25 @@
         try {
             await setDoc(threadRef, {
                 userName: profile.name || '', userEmail: profile.email || '',
-                memberCode: profile.memberCode || '', unreadUser: 0
+                memberCode: profile.memberCode || '', unreadUser: 0,
+                userSeenAt: new Date().toISOString()
             }, { merge: true });
         } catch (e) {}
+
+        onSnapshot(threadRef, (s) => {
+            const d = s.exists() ? (s.data() || {}) : {};
+            adminSeenAt = d.adminSeenAt || null;
+            userSeenAtMine = d.userSeenAt || null;
+            if (lastMsgs.length) renderMessages(lastMsgs);
+            markUserSeen(threadRef);
+        }, () => {});
 
         const q = query(collection(db, "chats", uid, "messages"), orderBy('at', 'asc'));
         onSnapshot(q, (snap) => {
             const msgs = [];
             snap.forEach(d => msgs.push(d.data()));
             renderMessages(msgs);
+            markUserSeen(threadRef);
         }, (err) => {
             console.error('Chat snapshot lỗi:', err);
             renderMessages([]);

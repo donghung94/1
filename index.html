@@ -260,6 +260,35 @@
                     localStorage.setItem('userTier', isPremium ? 'premium' : 'free');
                     localStorage.setItem('isPremium', String(isPremium));
 
+                    // 2b. Theo dõi hồ sơ theo thời gian thực: nếu Premium vừa được cấp
+                    // (webhook VietQR / backend verify IAP) trong lúc đang ở trang chủ,
+                    // giao diện tự lật sang Premium ngay, không cần tải lại trang —
+                    // tránh cảnh mua xong quay về trang chủ vẫn thấy trạng thái cũ.
+                    if (!window.__tkPremSnap) {
+                        window.__tkPremSnap = true;
+                        try {
+                            onSnapshot(doc(db, "users", user.uid), (snap) => {
+                                if (!snap.exists()) return;
+                                const d2 = snap.data();
+                                const pu2 = !d2.premiumUntil ? null
+                                    : (typeof d2.premiumUntil.toMillis === 'function' ? d2.premiumUntil.toMillis()
+                                    : (typeof d2.premiumUntil.seconds === 'number' ? d2.premiumUntil.seconds * 1000 : null));
+                                const ip2 = (d2.isPremium === true && (pu2 === null || pu2 > Date.now())) || isAdmin;
+                                if (String(ip2) === localStorage.getItem('isPremium')) return;
+                                localStorage.setItem('userTier', ip2 ? 'premium' : 'free');
+                                localStorage.setItem('isPremium', String(ip2));
+                                const ps2 = document.getElementById('promo-section');
+                                if (ps2) ps2.style.display = ip2 ? 'none' : 'block';
+                                document.body.classList.toggle('is-premium', ip2);
+                                const chip2 = document.getElementById('user-status-chip');
+                                if (chip2) {
+                                    chip2.textContent = ip2 ? `⭐ PREMIUM - G${userGroup}` : t("chip_trial");
+                                    chip2.classList.toggle('is-premium-chip', ip2);
+                                }
+                            });
+                        } catch (e) { /* không gắn được listener thì bỏ qua, trang vẫn chạy như cũ */ }
+                    }
+
                     // 3. Điều khiển hiển thị Bảng thông báo ưu đãi
                     const promoSection = document.getElementById('promo-section');
                     if (isPremium) {

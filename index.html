@@ -189,17 +189,47 @@
 
                     // Nút chat nổi khi đã đăng nhập: vào thẳng chat.html +
                     // huy hiệu số tin Admin chưa đọc (realtime theo doc luồng chat)
+                    const tkIsAdmin = data.role === 'admin';
                     const fab = document.getElementById('chat-fab');
                     if (fab) {
                         fab.href = 'chat.html';
                         fab.title = t('chat_title');
                         const badge = document.getElementById('chat-fab-badge');
+                        let tkPrevUnread = null;
                         onSnapshot(doc(db, "chats", user.uid), (s) => {
                             const n = s.exists() ? (s.data().unreadUser || 0) : 0;
                             if (badge) {
                                 badge.textContent = n > 99 ? '99+' : String(n);
                                 badge.style.display = n > 0 ? 'flex' : 'none';
                             }
+                            if (!tkIsAdmin) {
+                                if (tkPrevUnread === null) {
+                                    // Lần đọc đầu của phiên mở app: có tin Admin chưa đọc
+                                    // (gửi lúc học viên offline) -> tự mở chat cho đọc trước,
+                                    // mỗi phiên mở app tối đa 1 lần.
+                                    if (n > 0) {
+                                        let done = false;
+                                        try { done = sessionStorage.getItem('tk_chat_autoopened') === '1'; } catch (e) {}
+                                        if (!done) {
+                                            try { sessionStorage.setItem('tk_chat_autoopened', '1'); } catch (e) {}
+                                            tkPrevUnread = n;
+                                            location.href = 'chat.html';
+                                            return;
+                                        }
+                                    }
+                                } else if (n > tkPrevUnread) {
+                                    // Đang online mà có tin mới: hiện thông báo nổi cạnh nút chat
+                                    const toast = document.getElementById('chat-toast');
+                                    if (toast) {
+                                        const tt = document.getElementById('chat-toast-text');
+                                        if (tt) tt.textContent = t('chat_new_from_admin');
+                                        toast.style.display = 'flex';
+                                        clearTimeout(window.__tkToastTimer);
+                                        window.__tkToastTimer = setTimeout(() => { toast.style.display = 'none'; }, 7000);
+                                    }
+                                }
+                            }
+                            tkPrevUnread = n;
                         }, () => {});
                     }
 
@@ -259,35 +289,6 @@
                     // Ghi tầng người dùng cho trang thi (exam.js): 'premium' | 'free' ('guest' ghi ở nhánh chưa đăng nhập)
                     localStorage.setItem('userTier', isPremium ? 'premium' : 'free');
                     localStorage.setItem('isPremium', String(isPremium));
-
-                    // 2b. Theo dõi hồ sơ theo thời gian thực: nếu Premium vừa được cấp
-                    // (webhook VietQR / backend verify IAP) trong lúc đang ở trang chủ,
-                    // giao diện tự lật sang Premium ngay, không cần tải lại trang —
-                    // tránh cảnh mua xong quay về trang chủ vẫn thấy trạng thái cũ.
-                    if (!window.__tkPremSnap) {
-                        window.__tkPremSnap = true;
-                        try {
-                            onSnapshot(doc(db, "users", user.uid), (snap) => {
-                                if (!snap.exists()) return;
-                                const d2 = snap.data();
-                                const pu2 = !d2.premiumUntil ? null
-                                    : (typeof d2.premiumUntil.toMillis === 'function' ? d2.premiumUntil.toMillis()
-                                    : (typeof d2.premiumUntil.seconds === 'number' ? d2.premiumUntil.seconds * 1000 : null));
-                                const ip2 = (d2.isPremium === true && (pu2 === null || pu2 > Date.now())) || isAdmin;
-                                if (String(ip2) === localStorage.getItem('isPremium')) return;
-                                localStorage.setItem('userTier', ip2 ? 'premium' : 'free');
-                                localStorage.setItem('isPremium', String(ip2));
-                                const ps2 = document.getElementById('promo-section');
-                                if (ps2) ps2.style.display = ip2 ? 'none' : 'block';
-                                document.body.classList.toggle('is-premium', ip2);
-                                const chip2 = document.getElementById('user-status-chip');
-                                if (chip2) {
-                                    chip2.textContent = ip2 ? `⭐ PREMIUM - G${userGroup}` : t("chip_trial");
-                                    chip2.classList.toggle('is-premium-chip', ip2);
-                                }
-                            });
-                        } catch (e) { /* không gắn được listener thì bỏ qua, trang vẫn chạy như cũ */ }
-                    }
 
                     // 3. Điều khiển hiển thị Bảng thông báo ưu đãi
                     const promoSection = document.getElementById('promo-section');
@@ -538,7 +539,8 @@
 
   <!-- 💬 Nút CHAT NỔI: mặc định trỏ trang đăng nhập (cho khách); module xác thực
        bên dưới sẽ đổi sang chat.html khi đã đăng nhập + hiện số tin chưa đọc -->
-  <a id="chat-fab" href="login.html" class="chat-fab">💬<span id="chat-fab-badge" class="chat-fab-badge" style="display:none"></span><span id="chat-fab-close" class="chat-fab-close" role="button" aria-label="Tắt nút chat">✕</span></a>
+  <div id="chat-toast" class="chat-toast" style="display:none" onclick="location.href='chat.html'"><span>💬</span><span id="chat-toast-text"></span><span class="chat-toast-go">›</span></div>
+<a id="chat-fab" href="login.html" class="chat-fab">💬<span id="chat-fab-badge" class="chat-fab-badge" style="display:none"></span><span id="chat-fab-close" class="chat-fab-close" role="button" aria-label="Tắt nút chat">✕</span></a>
   <script>
     // ✕ nhỏ ở góc trên nút chat nổi: ai không thích thì tắt; lựa chọn được nhớ
     // trên máy (localStorage 'chat_btn_dismissed'). Chat vẫn mở được từ trang Hướng dẫn học.
@@ -776,6 +778,8 @@
 .chat-fab { position: fixed; right: 16px; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 900; width: 56px; height: 56px; border-radius: 50%; background: #C8102E; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 26px; text-decoration: none; box-shadow: 0 6px 18px rgba(120,10,30,.35); border: 2px solid #fff; }
 .chat-fab:active { transform: translateY(1px); }
 .chat-fab-badge { position: absolute; top: -4px; left: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; background: #191919; color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
+.chat-toast { position: fixed; right: 16px; bottom: calc(156px + env(safe-area-inset-bottom, 0px)); z-index: 901; display: flex; align-items: center; gap: 8px; max-width: min(78vw, 320px); background: #191919; color: #fff; font-size: 13.5px; font-weight: 700; padding: 11px 14px; border-radius: 14px; box-shadow: 0 8px 24px rgba(20,16,10,.28); cursor: pointer; font-family: "Be Vietnam Pro","Noto Sans JP",sans-serif; }
+.chat-toast-go { margin-left: auto; font-size: 18px; opacity: .7; }
 .chat-fab-close { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #666; font-size: 11px; font-weight: 700; line-height: 1; display: flex; align-items: center; justify-content: center; border: 1px solid #ddd; box-shadow: 0 1px 4px rgba(0,0,0,.2); cursor: pointer; z-index: 2; }
 .exam-locked {
     opacity: 0.5 !important;

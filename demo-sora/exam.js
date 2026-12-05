@@ -509,7 +509,7 @@
   }
 
 
-  // ================== VIDEO GIẢI THÍCH (nhúng Drive) ==================
+  // ================== VIDEO GIẢI THÍCH (Cloudflare R2) ==================
   // window.QUESTION_VIDEOS (video-map.js): khóa "<setKey>|<bank id>" -> Drive file ID.
   // Chỉ lý thuyết bộ 1-6 có video. Định danh câu lấy qua deckIdentityOf (dùng chung
   // cho đề thường / sổ câu sai / đề ngẫu nhiên) nên câu thực hành không bao giờ
@@ -523,27 +523,31 @@
     if (!vid) return "";
     // Nút gọn "Xem video giải thích" ở đầu câu hỏi (cho gọn trang):
     // bấm vào mở LỚP PHỦ phát video toàn màn hình ngay trong trang/app
-    // (iframe Drive /preview trong #vid-overlay của exam.html) — không mở
-    // tab ngoài, không thoát app. Cách cũ (target=_blank) bị văng ra
-    // trình duyệt; phát inline trong thẻ câu hỏi thì che đáp án.
+    // (thẻ <video> gốc trong #vid-overlay của exam.html, file trên
+    // Cloudflare R2) — không mở tab ngoài, không thoát app. Bản Drive cũ
+    // có nút phát/tua to giữa màn hình che chữ trong video nên đã bỏ.
     return '<button type="button" class="q-video-btn" data-vid="' + vid + '">&#9654; Xem video giải thích</button>';
   }
 
-  // Trình phát video toàn màn hình trong trang: mở lớp phủ + nạp iframe
-  // Drive /preview; đóng bằng nút ✕ (gỡ src để dừng phát hẳn).
+  // Trình phát video toàn màn hình trong trang: mở lớp phủ + nạp file
+  // MP4 trên Cloudflare R2 vào thẻ <video> gốc; đóng bằng nút ✕ (tạm
+  // dừng + gỡ src để dừng phát hẳn). Khóa trong video-map.js vẫn là ID
+  // Drive cũ — trên R2 tên file là "<ID>.mp4" nên dùng lại nguyên vẹn.
+  const R2_VIDEO_BASE = "https://pub-0607caf5edbd46e886725b0de2195f0f.r2.dev";
   function openVideoOverlay(vid) {
     const ov = document.getElementById("vid-overlay");
-    const fr = document.getElementById("vid-frame");
-    if (!ov || !fr) { window.open("https://drive.google.com/file/d/" + vid + "/preview", "_blank"); return; }
-    fr.src = "https://drive.google.com/file/d/" + vid + "/preview";
+    const pl = document.getElementById("vid-player");
+    if (!ov || !pl) { window.open(R2_VIDEO_BASE + "/" + vid + ".mp4", "_blank"); return; }
+    pl.src = R2_VIDEO_BASE + "/" + vid + ".mp4";
     ov.classList.add("open");
     ov.setAttribute("aria-hidden", "false");
     document.body.style.overflow = "hidden";
+    try { const pr = pl.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {}
   }
   function closeVideoOverlay() {
     const ov = document.getElementById("vid-overlay");
-    const fr = document.getElementById("vid-frame");
-    if (fr) fr.src = "";
+    const pl = document.getElementById("vid-player");
+    if (pl) { try { pl.pause(); } catch (e) {} pl.removeAttribute("src"); try { pl.load(); } catch (e) {} }
     if (ov) { ov.classList.remove("open"); ov.setAttribute("aria-hidden", "true"); }
     document.body.style.overflow = "";
   }

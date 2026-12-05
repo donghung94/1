@@ -189,47 +189,17 @@
 
                     // Nút chat nổi khi đã đăng nhập: vào thẳng chat.html +
                     // huy hiệu số tin Admin chưa đọc (realtime theo doc luồng chat)
-                    const tkIsAdmin = data.role === 'admin';
                     const fab = document.getElementById('chat-fab');
                     if (fab) {
                         fab.href = 'chat.html';
                         fab.title = t('chat_title');
                         const badge = document.getElementById('chat-fab-badge');
-                        let tkPrevUnread = null;
                         onSnapshot(doc(db, "chats", user.uid), (s) => {
                             const n = s.exists() ? (s.data().unreadUser || 0) : 0;
                             if (badge) {
                                 badge.textContent = n > 99 ? '99+' : String(n);
                                 badge.style.display = n > 0 ? 'flex' : 'none';
                             }
-                            if (!tkIsAdmin) {
-                                if (tkPrevUnread === null) {
-                                    // Lần đọc đầu của phiên mở app: có tin Admin chưa đọc
-                                    // (gửi lúc học viên offline) -> tự mở chat cho đọc trước,
-                                    // mỗi phiên mở app tối đa 1 lần.
-                                    if (n > 0) {
-                                        let done = false;
-                                        try { done = sessionStorage.getItem('tk_chat_autoopened') === '1'; } catch (e) {}
-                                        if (!done) {
-                                            try { sessionStorage.setItem('tk_chat_autoopened', '1'); } catch (e) {}
-                                            tkPrevUnread = n;
-                                            location.href = 'chat.html';
-                                            return;
-                                        }
-                                    }
-                                } else if (n > tkPrevUnread) {
-                                    // Đang online mà có tin mới: hiện thông báo nổi cạnh nút chat
-                                    const toast = document.getElementById('chat-toast');
-                                    if (toast) {
-                                        const tt = document.getElementById('chat-toast-text');
-                                        if (tt) tt.textContent = t('chat_new_from_admin');
-                                        toast.style.display = 'flex';
-                                        clearTimeout(window.__tkToastTimer);
-                                        window.__tkToastTimer = setTimeout(() => { toast.style.display = 'none'; }, 7000);
-                                    }
-                                }
-                            }
-                            tkPrevUnread = n;
                         }, () => {});
                     }
 
@@ -253,16 +223,16 @@
                         const dashBtn = document.getElementById('admin-dash-btn');
                         if (dashBtn) dashBtn.style.display = 'flex';
                     }
-                    // KHÓA NHÓM NGÀNH: học viên đã có nhóm thì thẻ thực hành của 2 nhóm còn lại
-                    // VẪN HIỆN nhưng bị khóa (làm mờ + huy hiệu 🔒, bấm vào hiện thông báo —
-                    // xử lý ở mục 6 bên dưới). KHÔNG ẩn thẻ, KHÔNG còn link tự đổi nhóm:
-                    // chỉ Admin mới đổi được nhóm cho học viên (ở trang admin.html).
-                    // Admin và khách thấy toàn bộ, không khóa gì.
+                    // ẨN NHÓM NGÀNH KHÁC (quyết định của anh 2026-12-05): học viên đã khai
+                    // báo nhóm thì trang chủ CHỈ hiện lý thuyết chung + thẻ thực hành của
+                    // đúng nhóm mình; thẻ của 2 nhóm còn lại ẨN HẲN (không hiện mờ/khóa
+                    // như trước). Chỉ Admin mới đổi được nhóm cho học viên (admin.html).
+                    // Admin và khách (chưa có nhóm) thấy toàn bộ.
                     if (!isAdmin && savedGroup) {
                         ['1', '2', '3'].forEach((g) => {
                             if (g !== savedGroup) {
                                 const card = document.getElementById('practice-card-g' + g);
-                                if (card) card.classList.add('practice-card-locked');
+                                if (card) card.style.display = 'none';
                             }
                         });
                     }
@@ -350,33 +320,20 @@
                     // 6. LOGIC MỞ ĐỀ THI
                     // - Lý thuyết chung: mở cho mọi tài khoản. Giới hạn 5 câu/đề của free/khách
                     //   nằm trong trang thi (exam.js), không đổi.
-                    // - Thực hành + thi thử: học viên ĐÃ CÓ NHÓM (free lẫn Premium) chỉ mở được
-                    //   đúng nhóm của mình; đề của 2 nhóm còn lại bị KHÓA (hiện mờ + 🔒,
-                    //   bấm vào hiện BẢNG THÔNG BÁO KHÓA NHÓM 3 ngôn ngữ). Chỉ Admin đổi được nhóm.
+                    // - Thực hành: học viên đã có nhóm chỉ thấy thẻ nhóm mình (thẻ nhóm khác
+                    //   đã ẩn hẳn ở trên). Link thực hành của nhóm khác nếu còn sót ngoài thẻ
+                    //   (không thuộc 3 thẻ thực hành) thì ẩn luôn phần tử chứa nó cho nhất quán;
+                    //   trang thi exam.html vẫn chặn truy cập trực tiếp theo nhóm như cũ.
                     document.querySelectorAll('.exam-list a').forEach(link => {
                         const url = new URL(link.href, window.location.origin);
                         const practiceParam = url.searchParams.get('practice');
 
-                        let isLocked = false;
-
                         if (!isAdmin && savedGroup && practiceParam) {
                             const m = practiceParam.match(/^g([123])(?:_|$)/);
-                            if (m && m[1] !== savedGroup) {
-                                isLocked = true;
+                            if (m && m[1] !== savedGroup && !link.closest('.card')) {
+                                const li = link.closest('li');
+                                if (li) li.style.display = 'none'; else link.style.display = 'none';
                             }
-                        }
-
-                        if (isLocked) {
-                            link.classList.add('exam-locked');
-                            link.classList.add('group-locked');
-                            // Loại bỏ các event cũ để tránh lặp
-                            const newLink = link.cloneNode(true);
-                            link.parentNode.replaceChild(newLink, link);
-
-                            newLink.addEventListener('click', (e) => {
-                                e.preventDefault();
-                                showGroupLockNotice(userGroup);
-                            });
                         }
                     });
 
@@ -539,8 +496,7 @@
 
   <!-- 💬 Nút CHAT NỔI: mặc định trỏ trang đăng nhập (cho khách); module xác thực
        bên dưới sẽ đổi sang chat.html khi đã đăng nhập + hiện số tin chưa đọc -->
-  <div id="chat-toast" class="chat-toast" style="display:none" onclick="location.href='chat.html'"><span>💬</span><span id="chat-toast-text"></span><span class="chat-toast-go">›</span></div>
-<a id="chat-fab" href="login.html" class="chat-fab">💬<span id="chat-fab-badge" class="chat-fab-badge" style="display:none"></span><span id="chat-fab-close" class="chat-fab-close" role="button" aria-label="Tắt nút chat">✕</span></a>
+  <a id="chat-fab" href="login.html" class="chat-fab">💬<span id="chat-fab-badge" class="chat-fab-badge" style="display:none"></span><span id="chat-fab-close" class="chat-fab-close" role="button" aria-label="Tắt nút chat">✕</span></a>
   <script>
     // ✕ nhỏ ở góc trên nút chat nổi: ai không thích thì tắt; lựa chọn được nhớ
     // trên máy (localStorage 'chat_btn_dismissed'). Chat vẫn mở được từ trang Hướng dẫn học.
@@ -778,8 +734,6 @@
 .chat-fab { position: fixed; right: 16px; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 900; width: 56px; height: 56px; border-radius: 50%; background: #C8102E; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 26px; text-decoration: none; box-shadow: 0 6px 18px rgba(120,10,30,.35); border: 2px solid #fff; }
 .chat-fab:active { transform: translateY(1px); }
 .chat-fab-badge { position: absolute; top: -4px; left: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; background: #191919; color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
-.chat-toast { position: fixed; right: 16px; bottom: calc(156px + env(safe-area-inset-bottom, 0px)); z-index: 901; display: flex; align-items: center; gap: 8px; max-width: min(78vw, 320px); background: #191919; color: #fff; font-size: 13.5px; font-weight: 700; padding: 11px 14px; border-radius: 14px; box-shadow: 0 8px 24px rgba(20,16,10,.28); cursor: pointer; font-family: "Be Vietnam Pro","Noto Sans JP",sans-serif; }
-.chat-toast-go { margin-left: auto; font-size: 18px; opacity: .7; }
 .chat-fab-close { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #666; font-size: 11px; font-weight: 700; line-height: 1; display: flex; align-items: center; justify-content: center; border: 1px solid #ddd; box-shadow: 0 1px 4px rgba(0,0,0,.2); cursor: pointer; z-index: 2; }
 .exam-locked {
     opacity: 0.5 !important;

@@ -223,16 +223,16 @@
                         const dashBtn = document.getElementById('admin-dash-btn');
                         if (dashBtn) dashBtn.style.display = 'flex';
                     }
-                    // KHÓA NHÓM NGÀNH: học viên đã có nhóm thì thẻ thực hành của 2 nhóm còn lại
-                    // VẪN HIỆN nhưng bị khóa (làm mờ + huy hiệu 🔒, bấm vào hiện thông báo —
-                    // xử lý ở mục 6 bên dưới). KHÔNG ẩn thẻ, KHÔNG còn link tự đổi nhóm:
-                    // chỉ Admin mới đổi được nhóm cho học viên (ở trang admin.html).
-                    // Admin và khách thấy toàn bộ, không khóa gì.
+                    // ẨN NHÓM NGÀNH KHÁC (quyết định của anh 2026-12-05): học viên đã khai
+                    // báo nhóm thì trang chủ CHỈ hiện lý thuyết chung + thẻ thực hành của
+                    // đúng nhóm mình; thẻ của 2 nhóm còn lại ẨN HẲN (không hiện mờ/khóa
+                    // như trước). Chỉ Admin mới đổi được nhóm cho học viên (admin.html).
+                    // Admin và khách (chưa có nhóm) thấy toàn bộ.
                     if (!isAdmin && savedGroup) {
                         ['1', '2', '3'].forEach((g) => {
                             if (g !== savedGroup) {
                                 const card = document.getElementById('practice-card-g' + g);
-                                if (card) card.classList.add('practice-card-locked');
+                                if (card) card.style.display = 'none';
                             }
                         });
                     }
@@ -320,33 +320,20 @@
                     // 6. LOGIC MỞ ĐỀ THI
                     // - Lý thuyết chung: mở cho mọi tài khoản. Giới hạn 5 câu/đề của free/khách
                     //   nằm trong trang thi (exam.js), không đổi.
-                    // - Thực hành + thi thử: học viên ĐÃ CÓ NHÓM (free lẫn Premium) chỉ mở được
-                    //   đúng nhóm của mình; đề của 2 nhóm còn lại bị KHÓA (hiện mờ + 🔒,
-                    //   bấm vào hiện BẢNG THÔNG BÁO KHÓA NHÓM 3 ngôn ngữ). Chỉ Admin đổi được nhóm.
+                    // - Thực hành: học viên đã có nhóm chỉ thấy thẻ nhóm mình (thẻ nhóm khác
+                    //   đã ẩn hẳn ở trên). Link thực hành của nhóm khác nếu còn sót ngoài thẻ
+                    //   (không thuộc 3 thẻ thực hành) thì ẩn luôn phần tử chứa nó cho nhất quán;
+                    //   trang thi exam.html vẫn chặn truy cập trực tiếp theo nhóm như cũ.
                     document.querySelectorAll('.exam-list a').forEach(link => {
                         const url = new URL(link.href, window.location.origin);
                         const practiceParam = url.searchParams.get('practice');
 
-                        let isLocked = false;
-
                         if (!isAdmin && savedGroup && practiceParam) {
                             const m = practiceParam.match(/^g([123])(?:_|$)/);
-                            if (m && m[1] !== savedGroup) {
-                                isLocked = true;
+                            if (m && m[1] !== savedGroup && !link.closest('.card')) {
+                                const li = link.closest('li');
+                                if (li) li.style.display = 'none'; else link.style.display = 'none';
                             }
-                        }
-
-                        if (isLocked) {
-                            link.classList.add('exam-locked');
-                            link.classList.add('group-locked');
-                            // Loại bỏ các event cũ để tránh lặp
-                            const newLink = link.cloneNode(true);
-                            link.parentNode.replaceChild(newLink, link);
-
-                            newLink.addEventListener('click', (e) => {
-                                e.preventDefault();
-                                showGroupLockNotice(userGroup);
-                            });
                         }
                     });
 

@@ -522,11 +522,36 @@
     const vid = window.QUESTION_VIDEOS[ident.setKey + "|" + ident.qid.slice(3)];
     if (!vid) return "";
     // Nút gọn "Xem video giải thích" ở đầu câu hỏi (cho gọn trang):
-    // bấm vào mở trình phát Drive toàn màn hình rồi quay lại.
-    // (Phát inline bị iOS chặn vì Drive phát file ở chế độ "tải xuống"
-    // Content-Disposition: attachment; khung preview nhúng thì nút che đáp án.)
-    return '<a class="q-video-btn" href="https://drive.google.com/file/d/' + vid + '/preview" target="_blank" rel="noopener">&#9654; Xem video giải thích</a>';
+    // bấm vào mở LỚP PHỦ phát video toàn màn hình ngay trong trang/app
+    // (iframe Drive /preview trong #vid-overlay của exam.html) — không mở
+    // tab ngoài, không thoát app. Cách cũ (target=_blank) bị văng ra
+    // trình duyệt; phát inline trong thẻ câu hỏi thì che đáp án.
+    return '<button type="button" class="q-video-btn" data-vid="' + vid + '">&#9654; Xem video giải thích</button>';
   }
+
+  // Trình phát video toàn màn hình trong trang: mở lớp phủ + nạp iframe
+  // Drive /preview; đóng bằng nút ✕ (gỡ src để dừng phát hẳn).
+  function openVideoOverlay(vid) {
+    const ov = document.getElementById("vid-overlay");
+    const fr = document.getElementById("vid-frame");
+    if (!ov || !fr) { window.open("https://drive.google.com/file/d/" + vid + "/preview", "_blank"); return; }
+    fr.src = "https://drive.google.com/file/d/" + vid + "/preview";
+    ov.classList.add("open");
+    ov.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+  }
+  function closeVideoOverlay() {
+    const ov = document.getElementById("vid-overlay");
+    const fr = document.getElementById("vid-frame");
+    if (fr) fr.src = "";
+    if (ov) { ov.classList.remove("open"); ov.setAttribute("aria-hidden", "true"); }
+    document.body.style.overflow = "";
+  }
+  document.addEventListener("click", (e) => {
+    const btn = (e.target && e.target.closest) ? e.target.closest(".q-video-btn[data-vid]") : null;
+    if (btn) { e.preventDefault(); openVideoOverlay(btn.getAttribute("data-vid")); return; }
+    if (e.target && e.target.id === "vid-close") closeVideoOverlay();
+  });
 
   // ================== RENDER ================
   function render() {

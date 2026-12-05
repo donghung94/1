@@ -500,6 +500,10 @@
             const inboxReplyText = document.getElementById('inbox-reply-text');
             const inboxStatus = document.getElementById('inbox-status');
             inboxPanel.style.display = 'block';
+            // Vào từ nút Messenger ở trang chủ (dashboard.html#inbox): tự cuộn tới hộp thư.
+            if (window.location.hash === '#inbox') {
+                setTimeout(() => { try { inboxPanel.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }, 400);
+            }
             let inboxCurrentUid = null;
             let inboxUnsubMsgs = null;
 

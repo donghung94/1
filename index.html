@@ -31,7 +31,7 @@
 <script type="module">
     import { auth, logout, db } from "./firebase.js";
     import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-    import { doc, getDoc, onSnapshot, deleteDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+    import { doc, getDoc, onSnapshot, deleteDoc, collection } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
     // ===== Hiển thị TIẾN TRÌNH HỌC trên từng thẻ đề =====
     // Nguồn: users/{uid}.exam_progress (đã đăng nhập) hoặc localStorage (khách).
@@ -187,20 +187,33 @@
                 if (userSnap.exists()) {
                     const data = userSnap.data();
 
-                    // Nút chat nổi khi đã đăng nhập: vào thẳng chat.html +
-                    // huy hiệu số tin Admin chưa đọc (realtime theo doc luồng chat)
+                    // Nút chat nổi (kiểu Messenger) khi đã đăng nhập:
+                    // - Học viên: vào thẳng chat.html + huy hiệu số tin Admin chưa đọc.
+                    // - ADMIN: vào Hộp thư hỗ trợ ở dashboard (danh sách hội thoại kiểu
+                    //   Messenger) + huy hiệu = SỐ HỌC VIÊN đang có tin chưa đọc
+                    //   (đếm theo người, không cộng tổng số tin) — realtime.
                     const fab = document.getElementById('chat-fab');
                     if (fab) {
-                        fab.href = 'chat.html';
-                        fab.title = t('chat_title');
                         const badge = document.getElementById('chat-fab-badge');
-                        onSnapshot(doc(db, "chats", user.uid), (s) => {
-                            const n = s.exists() ? (s.data().unreadUser || 0) : 0;
-                            if (badge) {
-                                badge.textContent = n > 99 ? '99+' : String(n);
-                                badge.style.display = n > 0 ? 'flex' : 'none';
-                            }
-                        }, () => {});
+                        const setBadge = (n) => {
+                            if (!badge) return;
+                            badge.textContent = n > 99 ? '99+' : String(n);
+                            badge.style.display = n > 0 ? 'flex' : 'none';
+                        };
+                        fab.title = t('chat_title');
+                        if (data.role === 'admin') {
+                            fab.href = 'dashboard.html#inbox';
+                            onSnapshot(collection(db, "chats"), (snap) => {
+                                let people = 0;
+                                snap.forEach((d) => { if ((d.data().unreadAdmin || 0) > 0) people++; });
+                                setBadge(people);
+                            }, () => {});
+                        } else {
+                            fab.href = 'chat.html';
+                            onSnapshot(doc(db, "chats", user.uid), (s) => {
+                                setBadge(s.exists() ? (s.data().unreadUser || 0) : 0);
+                            }, () => {});
+                        }
                     }
 
                     const isAdmin = data.role === 'admin';
@@ -733,7 +746,7 @@
    học viên đã đăng nhập vào thẳng chat.html; huy hiệu = số tin Admin chưa đọc */
 .chat-fab { position: fixed; right: 16px; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 900; width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(45deg, #006AFF 0%, #A033FF 55%, #FF5280 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 26px; text-decoration: none; box-shadow: 0 6px 18px rgba(80,40,160,.40); border: 2px solid #fff; }
 .chat-fab:active { transform: translateY(1px); }
-.chat-fab-badge { position: absolute; top: -4px; left: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; background: #191919; color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
+.chat-fab-badge { position: absolute; top: -4px; left: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; background: #E81123; color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
 .chat-fab-close { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #666; font-size: 11px; font-weight: 700; line-height: 1; display: flex; align-items: center; justify-content: center; border: 1px solid #ddd; box-shadow: 0 1px 4px rgba(0,0,0,.2); cursor: pointer; z-index: 2; }
 .exam-locked {
     opacity: 0.5 !important;

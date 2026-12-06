@@ -1,0 +1,922 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Tokutei Gino</title>
+  <link rel="icon" href="icon-192.png">
+  <meta name="theme-color" content="#F4F4F1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="i18n.js"></script>
+
+  <script>
+    const quizFiles = [
+      "questions.js","questions2.js","questions3.js",
+      "questions4.js","questions5.js","questions6.js","questions7.js","questions8.js","questions9.js",
+      "practice1.js","practice2.js","practice3.js","practice4.js","practice1_g1.js","practice2_g1.js","practice3_g1.js","practice4_g1.js","thn3_1.js","thn3_2.js","thn3_3.js","thn3_4.js","thn3_5.js","thn3_6.js","thn3_7.js"
+    ];
+    quizFiles.forEach(f => fetch(f).catch(()=>{}));
+  </script>
+
+  <script type="module" src="firebase.js"></script>
+</head>
+
+<body class="mono">
+
+<script type="module">
+    import { auth, logout, db } from "./firebase.js";
+    import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+    import { doc, getDoc, onSnapshot, deleteDoc, collection } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+    // ===== Hiển thị TIẾN TRÌNH HỌC trên từng thẻ đề =====
+    // Nguồn: users/{uid}.exam_progress (đã đăng nhập) hoặc localStorage (khách).
+    // Cấu trúc do exam.js ghi: { sets: { <setKey>: {answers, lastPos, totalQ, bestScore,
+    // bestTotal, completed} }, mockHistory: [...] } — hồ sơ cũ dạng khung thì bỏ qua.
+    function progressKeyFromHref(href) {
+        try {
+            const url = new URL(href, window.location.origin);
+            if (!url.pathname.endsWith('exam.html')) return null;
+            const s = url.searchParams.get('set');
+            const p = url.searchParams.get('practice');
+            if (s) return 'set_' + s;
+            if (p) return 'practice_' + p;
+        } catch (e) {}
+        return null;
+    }
+    function annotateProgress(rawProgress) {
+        let sets = {};
+        if (rawProgress && typeof rawProgress === 'object' &&
+            rawProgress.sets && typeof rawProgress.sets === 'object') {
+            sets = rawProgress.sets;
+        }
+        document.querySelectorAll('.exam-list a').forEach(link => {
+            const key = progressKeyFromHref(link.getAttribute('href'));
+            if (!key) return;
+            const rec = sets[key];
+            if (!rec) return;
+            const answered = rec.answers ? Object.keys(rec.answers).length : 0;
+            let label = '';
+            if (answered > 0) {
+                label = t('progress_in_progress', { x: rec.lastPos || answered, y: rec.totalQ || '?' });
+            } else if (rec.completed && rec.bestScore !== null && rec.bestScore !== undefined) {
+                label = t('progress_best', { a: rec.bestScore, b: rec.bestTotal });
+            }
+            if (!label) return;
+            const span = document.createElement('span');
+            span.className = 'progress-badge';
+            span.textContent = label;
+            link.appendChild(span);
+        });
+    }
+
+    // ===== Số câu trong SỔ CÂU SAI — hiển thị trên nút 📕 Sổ câu sai =====
+    // Nguồn: exam_progress.wrong = { <setKey>: { <qid>: {...} } } (exam.js ghi).
+    function updateDeckCount(rawProgress) {
+        const el = document.getElementById('deck-count');
+        if (!el) return;
+        let n = 0;
+        if (rawProgress && typeof rawProgress === 'object' &&
+            rawProgress.wrong && typeof rawProgress.wrong === 'object') {
+            Object.keys(rawProgress.wrong).forEach(k => {
+                const bucket = rawProgress.wrong[k];
+                if (bucket && typeof bucket === 'object') n += Object.keys(bucket).length;
+            });
+        }
+        el.textContent = t('deck_count_unit', { n });
+    }
+
+    // ===== BẢNG THÔNG BÁO KHÓA NHÓM (3 ngôn ngữ qua i18n) =====
+    // Hiện khi học viên bấm vào bộ đề thực hành/thi thử của nhóm khác.
+    function showGroupLockNotice(g) {
+        const modal = document.getElementById('group-lock-modal');
+        if (!modal) { alert(t("alert_wrong_group", { g })); return; }
+        const titleEl = document.getElementById('group-lock-title');
+        const bodyEl = document.getElementById('group-lock-body');
+        if (titleEl) titleEl.textContent = t('group_lock_title');
+        if (bodyEl) bodyEl.textContent = t('group_lock_body', { g });
+        modal.style.display = 'flex';
+    }
+
+    // ===== XÓA TÀI KHOẢN (Apple Guideline 5.1.1 — port từ Sora Kanji) =====
+    // Thứ tự bắt buộc: xóa dữ liệu Firestore TRƯỚC, xóa Auth user SAU —
+    // sau khi Auth user bị xóa, token hết hiệu lực nên không xóa Firestore
+    // được nữa. Firebase chỉ cho user.delete() khi đăng nhập gần đây
+    // (~5 phút): kiểm tra lastSignInTime TRƯỚC (lệch an toàn 4 phút) —
+    // phiên cũ thì báo đăng nhập lại, không động vào dữ liệu nào.
+    // Đơn tk_orders KHÔNG xóa (hồ sơ giao dịch để đối soát; rules cũng cấm).
+    let deletingAccount = false;
+    function accountMsg(text) {
+        const m = document.getElementById('account-msg');
+        if (m) { m.textContent = text || ''; m.className = 'acct-msg' + (text ? ' err' : ''); }
+    }
+    function clearAccountLocal() {
+        ['userTier', 'app_group', 'exam_progress_guest', 'tk_pending_order', 'vocab_known_guest', 'user_shuffle']
+            .forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+        try { localStorage.setItem('isPremium', 'false'); } catch (e) {}
+    }
+    async function tkDeleteAccount() {
+        if (deletingAccount) return;
+        const user = auth.currentUser;
+        if (!user) { accountMsg(t('delete_account_not_signed_in')); return; }
+        let lastSignIn = 0;
+        try { lastSignIn = Date.parse((user.metadata && user.metadata.lastSignInTime) || '') || 0; } catch (e) {}
+        if (!lastSignIn || (Date.now() - lastSignIn) > 4 * 60 * 1000) {
+            accountMsg(t('delete_account_recent_login'));
+            return;
+        }
+        if (!confirm(t('delete_account_confirm'))) return;
+        deletingAccount = true;
+        const btn = document.getElementById('btn-delete-account');
+        if (btn) btn.disabled = true;
+        accountMsg(t('delete_account_working'));
+        const uid = user.uid;
+        try {
+            // 1) Dữ liệu Firestore: luồng chat hỗ trợ + hồ sơ users/{uid}.
+            //    Nếu rules chưa cho chủ tài khoản tự xóa doc hồ sơ
+            //    (permission-denied) thì vẫn đi tiếp bước 2 — tài khoản Auth
+            //    phải xóa được ngay trong app (yêu cầu 5.1.1); doc hồ sơ mồ
+            //    côi (không còn Auth user) Admin dọn sau.
+            try { await deleteDoc(doc(db, "chats", uid)); } catch (e) {}
+            try { await deleteDoc(doc(db, "users", uid)); } catch (e) {}
+            // 2) Xóa Auth user CUỐI CÙNG, dọn dấu vết cục bộ, về trang login.
+            await user.delete();
+            clearAccountLocal();
+            location.href = "login.html";
+        } catch (err) {
+            deletingAccount = false;
+            if (btn) btn.disabled = false;
+            const code = (err && err.code) || '';
+            if (code === 'auth/requires-recent-login') accountMsg(t('delete_account_recent_login'));
+            else if (code === 'permission-denied') accountMsg(t('delete_account_perm_denied'));
+            else accountMsg(t('delete_account_failed'));
+        }
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+        if (!user) {
+            // KHÁCH (chưa đăng nhập): KHÔNG ép sang trang login nữa.
+            // Khách xem được toàn bộ danh sách đề và vào làm thử — mỗi đề 5 câu,
+            // chạm câu 6 trang thi sẽ hiện BẢNG ĐĂNG NHẬP (xem exam.js).
+            localStorage.setItem('userTier', 'guest');
+            localStorage.setItem('isPremium', 'false');
+            // Khách MỚI (chưa chọn ngôn ngữ & ngành): đưa qua trang chọn ngành trước,
+            // đúng như học viên mới đăng nhập. Đã chọn Thực phẩm -> trang chủ thực phẩm.
+            try {
+                const gLang = localStorage.getItem('app_lang');
+                const gGroup = localStorage.getItem('app_group');
+                if (!gLang || !gGroup) { location.href = "index.html"; return; }
+                if (gGroup === 'food') { location.href = "index-food.html"; return; }
+            } catch (e) {}
+            const wsGuest = document.getElementById('welcome-section');
+            if (wsGuest) wsGuest.style.setProperty('display', 'none', 'important');
+            const ctaGuest = document.getElementById('guest-cta');
+            if (ctaGuest) ctaGuest.style.display = 'flex';
+            const acctGuest = document.getElementById('account-section');
+            if (acctGuest) acctGuest.style.display = 'none';
+            // Tiến trình của khách lưu trên chính máy này
+            try {
+                const guestProg = JSON.parse(localStorage.getItem('exam_progress_guest') || 'null');
+                annotateProgress(guestProg);
+                updateDeckCount(guestProg);
+            } catch (e) {}
+            // Nút chat nổi cho khách: bấm vào -> trang đăng nhập (kèm ghi chú)
+            const fabGuest = document.getElementById('chat-fab');
+            if (fabGuest) { fabGuest.href = 'login.html'; fabGuest.title = t('chat_login_note'); }
+        } else {
+            try {
+                const userDocRef = doc(db, "users", user.uid);
+                const userSnap = await getDoc(userDocRef);
+
+                if (userSnap.exists()) {
+                    const data = userSnap.data();
+
+                    // Nút chat nổi (kiểu Messenger) khi đã đăng nhập:
+                    // - Học viên: vào thẳng chat.html + huy hiệu số tin Admin chưa đọc.
+                    // - ADMIN: vào Hộp thư hỗ trợ ở dashboard (danh sách hội thoại kiểu
+                    //   Messenger) + huy hiệu = SỐ HỌC VIÊN đang có tin chưa đọc
+                    //   (đếm theo người, không cộng tổng số tin) — realtime.
+                    const fab = document.getElementById('chat-fab');
+                    if (fab) {
+                        const badge = document.getElementById('chat-fab-badge');
+                        const setBadge = (n) => {
+                            if (!badge) return;
+                            badge.textContent = n > 99 ? '99+' : String(n);
+                            badge.style.display = n > 0 ? 'flex' : 'none';
+                        };
+                        fab.title = t('chat_title');
+                        if (data.role === 'admin') {
+                            fab.href = 'dashboard.html#inbox';
+                            onSnapshot(collection(db, "chats"), (snap) => {
+                                let people = 0;
+                                snap.forEach((d) => { if ((d.data().unreadAdmin || 0) > 0) people++; });
+                                setBadge(people);
+                            }, () => {});
+                        } else {
+                            fab.href = 'chat.html';
+                            onSnapshot(doc(db, "chats", user.uid), (s) => {
+                                setBadge(s.exists() ? (s.data().unreadUser || 0) : 0);
+                            }, () => {});
+                        }
+                    }
+
+                    const isAdmin = data.role === 'admin';
+                    // 0. Ngôn ngữ + nhóm ngành: nhận từ Firestore nếu máy chưa có.
+                    //    Thiếu 1 trong 2 (và không phải admin) -> sang BẢNG GỘP language.html
+                    //    (chọn ngôn ngữ + nhóm ngành trong cùng một bảng; giá trị đã có được chọn sẵn,
+                    //    người dùng chỉ bổ sung phần thiếu rồi bấm Tiếp tục). Admin được miễn cổng này.
+                    if (!localStorage.getItem('app_lang') && data.lang && window.I18N) {
+                        I18N.setLang(data.lang);
+                    }
+                    const knownLang = data.lang || localStorage.getItem('app_lang');
+                    const savedGroup = data.group ? String(data.group) : (localStorage.getItem('app_group') || null);
+                    if (savedGroup) { try { localStorage.setItem('app_group', savedGroup); } catch (e) {} }
+                    if (!isAdmin && (!knownLang || !savedGroup)) {
+                        location.href = "index.html";
+                        return;
+                    }
+                    // Học viên ngành Thực phẩm dùng trang chủ riêng của ngành mình.
+                    if (!isAdmin && savedGroup === 'food') {
+                        location.href = "index-food.html";
+                        return;
+                    }
+                    // Nút Bảng điều khiển: chỉ admin mới thấy, dẫn sang trang dashboard.html riêng
+                    if (isAdmin) {
+                        const dashBtn = document.getElementById('admin-dash-btn');
+                        if (dashBtn) dashBtn.style.display = 'flex';
+                    }
+                    // ẨN NHÓM NGÀNH KHÁC (quyết định của anh 2026-12-05): học viên đã khai
+                    // báo nhóm thì trang chủ CHỈ hiện lý thuyết chung + thẻ thực hành của
+                    // đúng nhóm mình; thẻ của 2 nhóm còn lại ẨN HẲN (không hiện mờ/khóa
+                    // như trước). Chỉ Admin mới đổi được nhóm cho học viên (admin.html).
+                    // Admin và khách (chưa có nhóm) thấy toàn bộ.
+                    if (!isAdmin && savedGroup) {
+                        ['1', '2', '3'].forEach((g) => {
+                            if (g !== savedGroup) {
+                                const card = document.getElementById('practice-card-g' + g);
+                                if (card) card.style.display = 'none';
+                            }
+                        });
+                    }
+                    const currentDeviceId = localStorage.getItem('my_device_id');
+                    const devices = data.devices || {};
+
+                    // 1. Kiểm tra thiết bị
+                    if (!isAdmin && data.device_count >= 2 && !devices[currentDeviceId]) {
+                        alert(t("alert_device_index"));
+                        await signOut(auth);
+                        location.href = "login.html";
+                        return;
+                    }
+
+                    // 2. Xác định trạng thái Premium (Chỉ khai báo 1 lần duy nhất)
+                    // Premium hiệu lực: isPremium === true VÀ còn hạn — premiumUntil
+                    // do webhook VietQR ghi (null/không có = trọn đời; Timestamp = hạn).
+                    // Nguồn sự thật DUY NHẤT là hồ sơ users/{uid} (web + app dùng chung).
+                    const premiumUntilMs = !data.premiumUntil ? null
+                        : (typeof data.premiumUntil.toMillis === 'function' ? data.premiumUntil.toMillis()
+                        : (typeof data.premiumUntil.seconds === 'number' ? data.premiumUntil.seconds * 1000 : null));
+                    const isPremium = (data.isPremium === true && (premiumUntilMs === null || premiumUntilMs > Date.now())) || isAdmin;
+                    const userGroup = savedGroup || "1";
+                    // Ghi tầng người dùng cho trang thi (exam.js): 'premium' | 'free' ('guest' ghi ở nhánh chưa đăng nhập)
+                    localStorage.setItem('userTier', isPremium ? 'premium' : 'free');
+                    localStorage.setItem('isPremium', String(isPremium));
+
+                    // 3. Điều khiển hiển thị Bảng thông báo ưu đãi
+                    const promoSection = document.getElementById('promo-section');
+                    if (isPremium) {
+                        if (promoSection) promoSection.style.display = 'none';
+                        document.body.classList.add('is-premium');
+                    } else {
+                        if (promoSection) promoSection.style.display = 'block';
+                        document.body.classList.remove('is-premium');
+                    }
+
+                    // 4. Hiển thị Header
+                    const nameDisplay = document.getElementById('user-display-name');
+                    if (nameDisplay) {
+                        const userName = data.name || t("default_student");
+                        nameDisplay.textContent = data.memberCode ? `${userName} (${data.memberCode})` : userName;
+                        const avatarEl = document.getElementById('user-avatar');
+                        if (avatarEl) avatarEl.textContent = userName.trim().charAt(0).toUpperCase() || "H";
+                        const chipEl = document.getElementById('user-status-chip');
+                        if (chipEl) {
+                            chipEl.textContent = isPremium ? `⭐ PREMIUM - G${userGroup}` : t("chip_trial");
+                            chipEl.classList.toggle('is-premium-chip', isPremium);
+                        }
+                        document.getElementById('welcome-section').style.setProperty('display', 'flex', 'important');
+                    }
+
+                    // 4b. KHU TÀI KHOẢN (email + Đăng xuất + Xóa tài khoản):
+                    // chỉ hiện khi đã đăng nhập và có hồ sơ. Nút được gắn
+                    // sự kiện 1 lần duy nhất (dataset.wired).
+                    const acctSection = document.getElementById('account-section');
+                    if (acctSection) {
+                        acctSection.style.display = 'block';
+                        const emailEl = document.getElementById('account-email');
+                        if (emailEl) emailEl.textContent = data.email || user.email || '';
+                        const logoutBtn = document.getElementById('btn-logout');
+                        if (logoutBtn && !logoutBtn.dataset.wired) {
+                            logoutBtn.dataset.wired = '1';
+                            logoutBtn.addEventListener('click', () => logout());
+                        }
+                        const delBtn = document.getElementById('btn-delete-account');
+                        if (delBtn && !delBtn.dataset.wired) {
+                            delBtn.dataset.wired = '1';
+                            delBtn.addEventListener('click', tkDeleteAccount);
+                        }
+                    }
+
+                    // 5. Cập nhật Link liên hệ
+                    const rawMsg = `Chào Admin, mình là ${data.name || 'Học viên'} (Nhóm ${userGroup}). Mình muốn hỗ trợ về khóa học.`;
+                    const msg = encodeURIComponent(rawMsg);
+                    
+                    const setLink = (id, url) => { if(document.getElementById(id)) document.getElementById(id).href = url; };
+                    setLink('zalo-link', `https://zalo.me/07090778422?text=${msg}`);
+                    setLink('fb-link', `https://www.facebook.com/61585194247868`);
+                    setLink('line-link', `https://line.me/ti/p/nongaphao`);
+                    setLink('modal-zalo', `https://zalo.me/07090778422?text=${msg}`);
+                    setLink('modal-fb', `https://www.facebook.com/61585194247868`);
+                    setLink('modal-line', `https://line.me/ti/p/nongaphao`);
+
+                    // 6. LOGIC MỞ ĐỀ THI
+                    // - Lý thuyết chung: mở cho mọi tài khoản. Giới hạn 5 câu/đề của free/khách
+                    //   nằm trong trang thi (exam.js), không đổi.
+                    // - Thực hành: học viên đã có nhóm chỉ thấy thẻ nhóm mình (thẻ nhóm khác
+                    //   đã ẩn hẳn ở trên). Link thực hành của nhóm khác nếu còn sót ngoài thẻ
+                    //   (không thuộc 3 thẻ thực hành) thì ẩn luôn phần tử chứa nó cho nhất quán;
+                    //   trang thi exam.html vẫn chặn truy cập trực tiếp theo nhóm như cũ.
+                    document.querySelectorAll('.exam-list a').forEach(link => {
+                        const url = new URL(link.href, window.location.origin);
+                        const practiceParam = url.searchParams.get('practice');
+
+                        if (!isAdmin && savedGroup && practiceParam) {
+                            const m = practiceParam.match(/^g([123])(?:_|$)/);
+                            if (m && m[1] !== savedGroup && !link.closest('.card')) {
+                                const li = link.closest('li');
+                                if (li) li.style.display = 'none'; else link.style.display = 'none';
+                            }
+                        }
+                    });
+
+                    // 7. Tiến trình học của chính học viên (điểm cao nhất / đang làm dở)
+                    annotateProgress(data.exam_progress);
+                    updateDeckCount(data.exam_progress);
+
+                }
+            } catch (error) {
+                console.error("Lỗi hệ thống:", error);
+            }
+        }
+    });
+
+    window.logout = logout;
+</script>
+  
+
+<header class="hero-header">
+  <div class="hero-top">
+    <div class="hero-logo"><img src="icon-192.png" alt="H"></div>
+    <div class="hero-titles">
+      <div class="hero-eyebrow">TOKUTEI GINO 2 • XÂY DỰNG</div>
+      <div class="hero-brand">Tokutei Gino</div>
+      <div class="hero-tagline" data-i18n="hero_tagline">Luyện đề cấp tốc — bám sát kỳ thi thật</div>
+    </div>
+  </div>
+  <div id="welcome-section" class="welcome-card">
+    <div class="welcome-avatar" id="user-avatar">H</div>
+    <div class="welcome-text">
+      <span class="welcome-hi" data-i18n="welcome_hi">Chào bạn,</span>
+      <strong id="user-display-name">Học viên</strong>
+    </div>
+    <span id="user-status-chip" class="status-chip"></span>
+  </div>
+  <!-- 👋 KHỐI KHÁCH: chỉ hiện khi CHƯA đăng nhập (script chính bật lên ở nhánh khách);
+       người đã đăng nhập thấy thẻ chào cá nhân ở trên, khối này luôn ẩn -->
+  <style>
+    .guest-cta-btns{margin-left:auto;display:flex;gap:8px;flex:none;flex-wrap:wrap;justify-content:flex-end}
+    .guest-btn-login{background:var(--red);color:#fff;font-weight:700;font-size:13px;padding:8px 14px;border-radius:999px;text-decoration:none;white-space:nowrap}
+    .guest-btn-register{background:#fff;color:var(--red);font-weight:700;font-size:13px;padding:8px 14px;border-radius:999px;text-decoration:none;border:1.5px solid var(--bronze);white-space:nowrap}
+  </style>
+  <div id="guest-cta" class="welcome-card" style="display:none;">
+    <div class="welcome-avatar">👤</div>
+    <div class="welcome-text">
+      <span class="welcome-hi" data-i18n="welcome_hi">Chào bạn,</span>
+      <strong style="display:block;font-size:15px;color:var(--ink);" data-i18n="guest_name">Khách</strong>
+      <div style="font-size:12px;" data-i18n="guest_note">Bạn đang học với tư cách khách — mỗi đề được làm thử 5 câu.</div>
+    </div>
+    <div class="guest-cta-btns">
+      <a href="login.html" class="guest-btn-login" data-i18n="btn_login">Đăng nhập</a>
+      <!-- Nút Đăng ký ĐÃ BỎ: tài khoản mới chỉ tạo qua đăng nhập Google/Apple ở trang login -->
+    </div>
+  </div>
+  <a href="index.html?change=1" class="lang-switch" data-i18n="lang_switch">🌐 Ngôn ngữ</a>
+  <!-- 🔀 Link tự đổi nhóm ngành ĐÃ BỎ: nhóm ngành do Admin chốt, học viên không tự đổi được nữa -->
+</header>
+
+
+<style>
+.logout-btn {
+  background:#C8102E;
+  color:white;
+  border:none;
+  padding:6px 12px;
+  border-radius:6px;
+  font-weight:bold;
+  cursor:pointer;
+}
+.logout-btn:hover { background:#A50D26; }
+/* ... Các style khác giữ nguyên ... */
+</style>
+
+</body>
+</html>
+
+<!-- ============================
+     📘 DANH SÁCH ĐỀ THI
+============================ -->
+<main class="container">
+  <!-- 🛠️ Nút Bảng điều khiển Admin — chỉ hiện khi role === 'admin' (mặc định ẩn;
+       script chính của trang chỉ bật lên sau khi kiểm tra Firestore users/{uid}.role).
+       Toàn bộ dashboard nằm ở trang riêng dashboard.html -->
+  <style>
+    .ap-dash-btn{align-items:center;justify-content:center;gap:8px;padding:13px 16px;margin-bottom:12px;border-radius:12px;background:var(--red);color:#fff;font-weight:800;font-size:15px;text-decoration:none;box-shadow:0 3px 10px rgba(20,16,10,.12)}
+    .ap-dash-btn:active{transform:translateY(1px)}
+  </style>
+  <a id="admin-dash-btn" class="ap-dash-btn" href="dashboard.html" style="display:none">🛠️ Bảng điều khiển Admin</a>
+  <script type="module">
+    // ===== Đếm lượt truy cập: stats/visits.total +1, tối đa 1 lần / phiên trình duyệt =====
+    import { db } from "./firebase.js";
+    import { doc, setDoc, increment } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+    (async () => {
+        try {
+            if (sessionStorage.getItem('visitCounted')) return;
+            sessionStorage.setItem('visitCounted', '1');
+            const jstParts = {};
+            new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(p => { jstParts[p.type] = p.value; });
+            const visitFields = { total: increment(1) };
+            visitFields['d_' + jstParts.year + jstParts.month + jstParts.day] = increment(1);
+            visitFields['m_' + jstParts.year + jstParts.month] = increment(1);
+            await setDoc(doc(db, "stats", "visits"), visitFields, { merge: true });
+        } catch (e) { /* Không ghi được (quyền/mạng): bỏ qua im lặng */ }
+    })();
+  </script>
+
+  <div id="promo-section" class="promo-banner" style="display: none;">
+    <div class="promo-content">
+        <!-- ============================
+     code thông báo giá khóa học
+============================ -->
+        <a href="premium.html"
+                style="display:block; text-align:center; background: #C8102E; color: white; border: none; padding: 8px 15px; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; text-decoration: none; box-sizing: border-box;" data-i18n="btn_unlock_now">
+            Mở khóa toàn bộ ngay
+        </a>
+        <p style="margin: 10px 0 0 0; font-size: 13px; color: #5A5A55; text-align: center;" data-i18n="free_limit_note">Tài khoản miễn phí: làm được 5 câu mỗi đề. Nâng cấp Premium để làm trọn bộ đề.</p>
+    </div>
+</div>
+  <!-- 📢 KHỐI THÔNG BÁO CHUNG: nội dung do Admin đăng trong Dashboard (Firestore
+       config/announcement), hiện cho TẤT CẢ mọi người kể cả khách. Chưa có thông báo
+       hoặc đọc lỗi -> banner ẩn hoàn toàn (mặc định ẩn, script dưới đây mới bật lên). -->
+  <div class="global-notice-banner" id="announcement-banner" style="display:none">
+    <div style="font-size: 20px; margin-bottom: 5px;" data-i18n-html="notice_title_html">📢 <b>THÔNG BÁO TỪ ADMIN</b></div>
+    <p style="margin: 5px 0 0 0; font-size: 14px; line-height: 1.6; white-space: pre-line;" id="announcement-body"></p>
+  </div>
+  <script type="module">
+    import { db } from "./firebase.js";
+    import { doc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+    (async () => {
+        const banner = document.getElementById('announcement-banner');
+        const body = document.getElementById('announcement-body');
+        if (!banner || !body) return;
+        try {
+            const snap = await getDoc(doc(db, "config", "announcement"));
+            const text = snap.exists() ? String(snap.data().text || '') : '';
+            if (text.trim()) {
+                body.textContent = text; // textContent: hiện chữ thuần, giữ xuống dòng, không chạy HTML
+                banner.style.display = 'block';
+            }
+        } catch (e) { /* Đọc lỗi -> giữ banner ẩn, không hiện chữ cũ */ }
+    })();
+  </script>
+
+  <!-- 📖 Nút HƯỚNG DẪN HỌC: ai cũng thấy, kể cả khách -->
+  <a href="guide.html" class="guide-btn" data-i18n="guide_btn">📖 Hướng dẫn học</a>
+
+  <!-- 📝 Nút HƯỚNG DẪN ĐĂNG KÝ THI: ai cũng thấy, kể cả khách — trang dang-ky.html
+       (tạo Prometric ID + đặt lịch thi Tokutei Gino 2 từng bước bằng ảnh chụp thật) -->
+  <a href="dang-ky.html" class="guide-btn reg-btn" data-i18n="reg_btn">📝 Hướng dẫn đăng ký thi</a>
+
+  <!-- 📚 Nút TỪ VỰNG CẦN NHỚ: ai cũng thấy, kể cả khách — trang tu-vung.html
+       (chỉ từ gắn với đáp án đúng + mẹo nhớ của 730 câu, có thẻ học và lưu tiến độ đã thuộc) -->
+  <a href="tu-vung.html" class="guide-btn reg-btn" data-i18n="vocab_btn">📚 Từ vựng</a>
+
+  <!-- 📕 Nút SỔ CÂU SAI: luôn hiện kèm tổng số câu đang có trong sổ (kể cả 0).
+       Số đếm do script chính điền từ exam_progress.wrong — khách tính từ
+       localStorage của máy, học viên tính từ hồ sơ Firestore của mình.
+       Bấm vào -> buổi ôn exam.html?wrong=1: đúng thì ra khỏi sổ, sai thì ở lại. -->
+  <a href="exam.html?wrong=1" class="deck-btn"><span data-i18n="deck_btn">📕 Sổ câu sai</span><span id="deck-count"></span><span class="deck-chevron" aria-hidden="true">›</span></a>
+
+  <!-- 💬 Nút CHAT NỔI: mặc định trỏ trang đăng nhập (cho khách); module xác thực
+       bên dưới sẽ đổi sang chat.html khi đã đăng nhập + hiện số tin chưa đọc -->
+  <a id="chat-fab" href="login.html" class="chat-fab"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="#fff" d="M12 2C6.48 2 2 6.14 2 11.25c0 2.9 1.44 5.5 3.7 7.17V22l3.4-1.87c.9.25 1.87.38 2.9.38 5.52 0 10-4.14 10-9.25S17.52 2 12 2zm1.1 12.46l-2.6-2.77-4.97 2.77 5.47-5.8 2.63 2.77 4.9-2.77-5.43 5.8z"/></svg><span id="chat-fab-badge" class="chat-fab-badge" style="display:none"></span><span id="chat-fab-close" class="chat-fab-close" role="button" aria-label="Tắt nút chat">✕</span></a>
+  <script>
+    // ✕ nhỏ ở góc trên nút chat nổi: ai không thích thì tắt; lựa chọn được nhớ
+    // trên máy (localStorage 'chat_btn_dismissed'). Chat vẫn mở được từ trang Hướng dẫn học.
+    (function () {
+      var fab = document.getElementById('chat-fab');
+      if (!fab) return;
+      try {
+        if (localStorage.getItem('chat_btn_dismissed') === '1') { fab.style.display = 'none'; return; }
+      } catch (e) {}
+      var closeBtn = document.getElementById('chat-fab-close');
+      if (closeBtn) {
+        closeBtn.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          try { localStorage.setItem('chat_btn_dismissed', '1'); } catch (e) {}
+          fab.style.display = 'none';
+        });
+      }
+    })();
+  </script>
+
+  <div class="card">
+    <h2 data-i18n="theory_title">Chọn đề thi lý thuyết chung</h2>
+    <ul id="exam-list" class="exam-list">
+      <li><a href="exam.html?set=1" data-i18n-html="set_1_html">Lý thuyết chung – (問1〜問30)</a></li>
+      <li><a href="exam.html?set=2" data-i18n-html="set_2_html">Lý thuyết chung – (問31〜問60)</a></li>
+      <li><a href="exam.html?set=3" data-i18n-html="set_3_html">Lý thuyết chung – (問61〜問90)</a></li>
+      <li><a href="exam.html?set=4" data-i18n-html="set_4_html">Lý thuyết chung – (問91〜問120)</a></li>
+      <li><a href="exam.html?set=5" data-i18n-html="set_5_html">Lý thuyết chung – (問121〜問150)</a></li>
+      <li><a href="exam.html?set=6" data-i18n-html="set_6_html">Lý thuyết chung – (問151〜問180)</a></li>
+      <li><a href="exam.html?set=7" data-i18n-html="set_7_html">👉 Những câu lý thuyết hay thi phần 1</a></li>
+      <li><a href="exam.html?set=8" data-i18n-html="set_8_html">👉 Những câu lý thuyết hay thi phần 2</a></li>
+      <li><a href="exam.html?set=9" data-i18n-html="set_9_html">👉 Câu hỏi cập nhật</a></li>
+      <li><a href="exam.html?set=randomExam" style="font-weight:bold;color:#C8102E;" data-i18n-html="set_random_html">
+        🎲 Đề tổng hợp lý thuyết chung đảo ngẫu nhiên
+      </a></li>
+      <li><a href="prometric.html?set=randomExam" style="font-weight:bold;color:#C8102E;" data-i18n-html="prometric_link_html">🔥<b>HOT</b> Đề thi thử mô phỏng app prometric giống 100% kỳ thi thật</a>
+        </li>
+    </ul>
+  </div>
+ <!-- ========================= -->
+  <!-- ✅ KHU ĐỀ THỰC HÀNH NHÓM 1 -->
+  <!-- ========================= -->
+  <div class="card" id="practice-card-g1">
+    <h2 data-i18n="practice_g1">🧰 Đề thực hành nhóm 1</h2>
+    <ul class="exam-list">
+      <li><a href="exam.html?practice=g1_1" data-i18n-html="prac_1_1_html">Thực hành nhóm 1 – (問1〜問30)</a></li>
+      <li><a href="exam.html?practice=g1_2" data-i18n-html="prac_1_2_html">Thực hành nhóm 1 – (問31〜問60)</a></li>
+      <li><a href="exam.html?practice=g1_3" data-i18n-html="prac_1_3_html">Thực hành nhóm 1 – (問61〜問90)</a></li>
+      <li><a href="exam.html?practice=g1_4" data-i18n-html="prac_1_4_html">Thực hành nhóm 1 – (問91〜問132)</a></li>
+      <li><a href="exam.html?practice=g1_random" style="font-weight:bold;color:#C8102E;" data-i18n-html="prac_1_random_html">🎲 Đề thi thử đảo ngẫu nhiên 40 câu thực hành nhóm 1</a></li>
+    </ul>
+  </div>
+  <!-- ========================= -->
+  <!-- ✅ KHU ĐỀ THỰC HÀNH NHÓM 2 -->
+  <!-- ========================= -->
+  <div class="card" id="practice-card-g2">
+    <h2 data-i18n="practice_g2">🧰 Đề thực hành nhóm 2</h2>
+    <ul class="exam-list">
+      <li><a href="exam.html?practice=g2_1" data-i18n-html="prac_2_1_html">Thực hành nhóm 2 – (問1〜問30)</a></li>
+      <li><a href="exam.html?practice=g2_2" data-i18n-html="prac_2_2_html">Thực hành nhóm 2 – (問31〜問60)</a></li>
+      <li><a href="exam.html?practice=g2_3" data-i18n-html="prac_2_3_html">Thực hành nhóm 2 – (問61〜問90)</a></li>
+      <li><a href="exam.html?practice=g2_4" data-i18n-html="prac_2_4_html">Thực hành nhóm 2 – (問91〜問130)</a></li>
+       <li><a href="exam.html?practice=g2_random" style="font-weight:bold;color:#C8102E;" data-i18n-html="prac_2_random_html">🎲 Đề thi thử đảo ngẫu nhiên 40 câu thực hành nhóm 2</a></li>
+    </ul>
+  </div>
+    <!-- ✅ KHU ĐỀ THỰC HÀNH NHÓM 3 -->
+  <!-- ========================= -->
+  <div class="card" id="practice-card-g3">
+    <h2 data-i18n="practice_g3">🧰 Đề thực hành nhóm 3</h2>
+    <ul class="exam-list">
+       <a href="exam.html?practice=g3_6" data-i18n-html="prac_3_6_html">Thực hành nhóm 3 – (đề tinh gọn mới nhất 1)</a>
+       <a href="exam.html?practice=g3_7" data-i18n-html="prac_3_7_html">Thực hành nhóm 3 – (đề tinh gọn mới nhất 2)</a>
+     
+    </ul>
+  </div>
+</main>
+
+<footer>
+  <div class="admin-contact-section">
+    <p data-i18n-html="support_html">💡<b> Cần hỗ trợ  </b>? Liên hệ Admin:</p>
+  
+       
+          
+            <span>Zalo nhật 07090778422</span>
+ 
+     
+
+      <div lass="footer">© 2025 • Tokutei Gino</div>
+</div>
+
+</footer>
+
+<!-- 💅 Style bổ sung -->
+<style>
+.logout-btn {
+  background:#C8102E;
+  color:white;
+  border:none;
+  padding:6px 12px;
+  border-radius:6px;
+  font-weight:bold;
+  cursor:pointer;
+}
+.logout-btn:hover { background:#A50D26; }
+
+.video-section {
+  background: #fff;
+  margin: 16px;
+  padding: 16px;
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  text-align: center;
+}
+
+.video-btn {
+  display: inline-block;
+  background: #C8102E;
+  color: white;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: bold;
+  text-decoration: none;
+  transition: 0.2s;
+}
+.video-btn:hover { background: #A50D26; }
+
+.exam-list li { list-style:none; margin:8px 0; }
+.exam-list a {
+  display:block;
+  background:linear-gradient(160deg,#FFF9EE,#FDEFD2);
+  border:1.5px solid #C9A24B;
+  padding:10px 14px;
+  border-radius:8px;
+  color:#191919;
+  text-decoration:none;
+  transition:.2s;
+}
+.exam-list a:hover { background:#FDEFD2; color:#A50D26; }
+  .admin-contact-section {
+    background: linear-gradient(160deg,#FFF9EE,#FDEFD2);
+    padding: 20px;
+    margin: 20px 16px;
+    border-radius: 12px;
+    text-align: center;
+    border: 1px dashed #C9A24B;
+}
+.contact-icons {
+    display: flex;
+    justify-content: center;
+    gap: 25px;
+    margin-top: 15px;
+}
+.contact-item {
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    transition: transform 0.2s;
+}
+.contact-item:hover { transform: translateY(-3px); }
+.contact-item img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+}
+.contact-item span {
+    font-size: 12px;
+    font-weight: bold;
+    color: #1e293b;
+}
+.progress-badge {
+    display: inline-block;
+    margin-left: 8px;
+    background: #2A2118;
+    color: #F5D98A;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+.guide-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 13px 16px;
+    margin: 0 15px 14px;
+    border-radius: 12px;
+    background: #C8102E;
+    color: #fff;
+    font-weight: 800;
+    font-size: 15px;
+    text-decoration: none;
+    box-shadow: 0 3px 10px rgba(20,16,10,.12);
+}
+.guide-btn:active { transform: translateY(1px); }
+.guide-btn.reg-btn { background: #fff; color: #C8102E; border: 1.5px solid #C8102E; box-shadow: 0 3px 10px rgba(20,16,10,.06); }
+/* Phương án B: hàng trắng gọn, viền trái đỏ, số câu dạng thẻ hồng ở bên phải */
+.deck-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    margin: 0 15px 14px;
+    border-radius: 14px;
+    background: #fff;
+    color: #191919;
+    font-weight: 800;
+    font-size: 15px;
+    text-decoration: none;
+    border: 1.5px solid #E7E7E0;
+    border-left: 6px solid #C8102E;
+    box-shadow: 0 2px 8px rgba(20,16,10,.06);
+}
+.deck-btn:active { transform: translateY(1px); }
+.deck-btn #deck-count {
+    margin-left: auto;
+    background: #FDECEF;
+    color: #C8102E;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 5px 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+.deck-btn #deck-count:empty { display: none; }
+.deck-chevron { color: #8B8B84; font-size: 20px; font-weight: 700; line-height: 1; }
+
+/* Nút chat nổi góc dưới phải — khách bấm vào sẽ sang trang đăng nhập,
+   học viên đã đăng nhập vào thẳng chat.html; huy hiệu = số tin Admin chưa đọc */
+.chat-fab { position: fixed; right: 16px; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 900; width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(45deg, #006AFF 0%, #A033FF 55%, #FF5280 100%); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 26px; text-decoration: none; box-shadow: 0 6px 18px rgba(80,40,160,.40); border: 2px solid #fff; }
+.chat-fab:active { transform: translateY(1px); }
+.chat-fab-badge { position: absolute; top: -4px; left: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; background: #E81123; color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
+.chat-fab-close { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #666; font-size: 11px; font-weight: 700; line-height: 1; display: flex; align-items: center; justify-content: center; border: 1px solid #ddd; box-shadow: 0 1px 4px rgba(0,0,0,.2); cursor: pointer; z-index: 2; }
+.exam-locked {
+    opacity: 0.5 !important;
+    background: #f1f5f9 !important;
+    color: #94a3b8 !important;
+    border: 1px dashed #cbd5e1 !important;
+    cursor: not-allowed !important;
+    position: relative;
+    pointer-events: auto !important; /* Quan trọng: Để vẫn nhận được sự kiện Click hiện thông báo */
+}
+
+.exam-locked::after {
+    content: "🔒 Mở Khóa";
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-35%);
+    background: #2A2118;
+    color: white;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+/* Khóa NHÓM NGÀNH (khác khóa Premium): huy hiệu chỉ là ổ khóa, thẻ chứa cũng mờ đi */
+.exam-locked.group-locked::after {
+    content: "🔒";
+    font-size: 12px;
+    padding: 3px 8px;
+}
+.practice-card-locked { opacity: 0.8; }
+.practice-card-locked h2 { color: #8B8B84; }
+  .promo-banner {
+    background: #FBEFD2;
+    margin: 15px;
+    padding: 15px;
+    border-radius: 12px;
+    border: 1px dashed #C9A24B;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+}
+/* Style này giúp ẩn hiện mượt mà */
+.is-premium #promo-section {
+    display: none !important;
+}
+  .global-notice-banner {
+    background: #FBF0DA; /* Màu xanh dương nhạt dịu mắt */
+    margin: 15px;
+    padding: 15px 20px;
+    border-radius: 12px;
+    border: 1px solid #C9A24B;
+    color: #2A2118;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+}
+</style>
+<!-- 🔒 BẢNG THÔNG BÁO KHÓA NHÓM: script chính điền tiêu đề/nội dung theo ngôn ngữ
+     (group_lock_title / group_lock_body) khi học viên bấm vào đề của nhóm khác -->
+<div id="group-lock-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:1000; justify-content:center; align-items:center; backdrop-filter: blur(4px);">
+    <div style="background:white; width:90%; max-width:380px; padding:30px; border-radius:20px; text-align:center; box-shadow: 0 20px 40px rgba(0,0,0,0.3);">
+        <div style="font-size: 50px; margin-bottom: 10px;">🔒</div>
+        <h2 id="group-lock-title" style="color:#C8102E; margin: 0 0 10px 0; font-size: 20px;"></h2>
+        <p id="group-lock-body" style="color:#64748b; font-size:14px; line-height:1.7; margin: 0 0 20px 0;"></p>
+        <button onclick="document.getElementById('group-lock-modal').style.display='none'" style="background:#C8102E; color:white; border:none; padding:10px 22px; border-radius:10px; font-weight:bold; cursor:pointer;" data-i18n="btn_later">Để sau</button>
+    </div>
+</div>
+<div id="premium-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:1000; justify-content:center; align-items:center; backdrop-filter: blur(4px);">
+    <div style="background:white; width:90%; max-width:380px; padding:30px; border-radius:20px; text-align:center; box-shadow: 0 20px 40px rgba(0,0,0,0.3); position: relative;">
+        
+        <div style="font-size: 60px; margin-bottom: 10px;">🔒</div>
+        
+        <h2 style="color:#C8102E; margin: 0 0 10px 0; font-size: 22px;" data-i18n="modal_title">Mở Khóa Toàn Bộ</h2>
+        
+       <div style="color:#64748b; font-size:14px; line-height:1.8; margin-bottom:25px; text-align: left; background: #FBEFD2; padding: 15px; border-radius: 10px; border: 1px dashed #C9A24B;">
+    <p style="margin: 0; color: #e74c3c; font-weight: bold;" data-i18n="modal_sale">Giảm giá kịch sàn sale 50% -!</p>
+    
+    <p style="margin: 10px 0 5px 0;">
+          =>> <span style="text-decoration: line-through; color: #94a3b8;" data-i18n="modal_contact_us">Hãy liên hệ chúng tôi</span>
+    </p>
+    
+    <p style="margin: 0; font-weight: bold; color: #C8102E;">
+         
+      =>> <span style="font-size: 18px; color: #e74c3c;" data-i18n="modal_get_offer"> Để nhận ưu đãi ngay hôm nay</span> <br>
+        <span style="font-size: 12px; color: #059669;" data-i18n="modal_save_money">(Đừng tốn tiền cho các khóa học đắt tiền nữa!)</span>
+    </p>
+    
+    <p style="margin-top: 10px; font-size: 13px; font-style: italic; border-top: 1px solid #fee2e2; padding-top: 10px;" data-i18n-html="modal_duration_html">
+        ⏳ Thời gian áp dụng: Mãi mãi
+    </p>
+</div>
+        
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+            <!-- Nút chính: mua Premium tự phục vụ bằng VietQR (premium.html) -->
+            <a href="premium.html" data-i18n="btn_buy_vietqr" style="background:#C8102E; color:white; padding:12px; border-radius:10px; text-decoration:none; font-weight:bold; display:flex; align-items:center; justify-content:center; gap:12px;">
+                ⭐ Mua Premium — thanh toán VietQR
+            </a>
+
+            <a href="#" id="modal-zalo" target="_blank" data-i18n-html="modal_zalo_html" style="background:#0068ff; color:white; padding:12px; border-radius:10px; text-decoration:none; font-weight:bold; display:flex; align-items:center; justify-content:center; gap:12px;">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/9/91/Icon_of_Zalo.svg" width="24" height="24" style="border-radius:4px;">
+                Zalo số nhật 07090778422
+            </a>
+
+            <a href="#" id="modal-fb" target="_blank" data-i18n-html="modal_fb_html" style="background:#1877f2; color:white; padding:12px; border-radius:10px; text-decoration:none; font-weight:bold; display:flex; align-items:center; justify-content:center; gap:12px;">
+                <img src="fb.webp" width="40" height="40" alt="Facebook">
+                Liên hệ Facebook
+            </a>
+
+            <a href="#" id="modal-line" target="_blank" style="background:#06c755; color:white; padding:12px; border-radius:10px; text-decoration:none; font-weight:bold; display:flex; align-items:center; justify-content:center; gap:12px;">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/4/41/LINE_logo.svg" width="24" height="24">
+                ID line :  nongaphao
+            </a>
+            
+            <button onclick="document.getElementById('premium-modal').style.display='none'" style="margin-top:10px; background:none; border:none; color:#94a3b8; cursor:pointer; font-size:14px; text-decoration: underline;" data-i18n="btn_later">Để sau</button>
+        </div>
+    </div>
+</div>
+<script>
+  // 🚫 GATE NATIVE cho bảng nâng cấp (App Store 3.1.1): trong app bọc
+  // Capacitor, bảng KHÔNG được quảng bá thanh toán ngoài app (VietQR, liên
+  // hệ mua qua Zalo/Facebook/LINE, sale ngoài). Nút mua đổi nhãn trung tính
+  // và vẫn trỏ về premium.html — trang đó trong app bán bằng Apple IAP;
+  // các nút liên hệ ngoài + khối sale bị ẩn. Bản web không đổi gì.
+  (function () {
+    var isNative = false;
+    try { isNative = typeof window.Capacitor !== 'undefined' && window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && !!window.Capacitor.isNativePlatform(); } catch (e) {}
+    if (!isNative) return;
+    function gate() {
+      var modal = document.getElementById('premium-modal');
+      if (!modal) return;
+      modal.querySelectorAll('a').forEach(function (a) {
+        var href = a.getAttribute('href') || '';
+        if (href.indexOf('premium.html') >= 0) {
+          // Đổi cả khóa data-i18n: các lần applyI18n sau (vd trang chủ nhận
+          // ngôn ngữ từ Firestore rồi setLang) sẽ không ghi đè lại nhãn VietQR.
+          a.setAttribute('data-i18n', 'btn_buy_premium');
+          if (window.I18N && I18N.t) a.textContent = I18N.t('btn_buy_premium');
+        } else { a.style.display = 'none'; }
+      });
+      var sale = modal.querySelector('[data-i18n="modal_sale"]');
+      if (sale) { var box = sale.closest('div'); if (box) box.style.display = 'none'; }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', gate);
+    else gate();
+  })();
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js').catch(function(){});});}</script>
+
+  <style>
+    body { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+    .tk-bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 950; display: flex; background: rgba(255,255,255,.97); border-top: 1.5px solid #C9A24B; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -4px 16px rgba(20,16,10,.08); font-family: "Be Vietnam Pro","Noto Sans JP",sans-serif; }
+    .tbn-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px; border-radius: 12px; text-decoration: none; color: #5A5A55; font-size: 11.5px; font-weight: 700; }
+    .tbn-item .tbn-ico { font-size: 21px; line-height: 1.15; }
+    .tbn-item.active { color: #C8102E; background: #FFF9EE; }
+    .tbn-item:active { transform: translateY(1px); }
+  </style>
+  <!-- Thanh điều hướng dưới: trái Nâng cấp | giữa Trang chủ | phải Cài đặt -->
+  <nav class="tk-bottom-nav">
+    <a href="premium.html" class="tbn-item"><span class="tbn-ico">⭐</span><span data-i18n="nav_upgrade">Nâng cấp</span></a>
+    <a href="index-xay-dung.html" class="tbn-item active"><span class="tbn-ico">🏠</span><span data-i18n="nav_home">Trang chủ</span></a>
+    <a href="settings.html" class="tbn-item"><span class="tbn-ico">⚙️</span><span data-i18n="nav_settings">Cài đặt</span></a>
+  </nav>
+</body>
+</html>

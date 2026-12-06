@@ -169,8 +169,8 @@
             try {
                 const gLang = localStorage.getItem('app_lang');
                 const gGroup = localStorage.getItem('app_group');
-                if (!gLang || !gGroup) { location.href = "language.html"; return; }
-                if (gGroup !== 'food') { location.href = "index.html"; return; }
+                if (!gLang || !gGroup) { location.href = "index.html"; return; }
+                if (gGroup !== 'food') { location.href = "index-xay-dung.html"; return; }
             } catch (e) {}
             const wsGuest = document.getElementById('welcome-section');
             if (wsGuest) wsGuest.style.setProperty('display', 'none', 'important');
@@ -236,7 +236,7 @@
                     const savedGroup = data.group ? String(data.group) : (localStorage.getItem('app_group') || null);
                     if (savedGroup) { try { localStorage.setItem('app_group', savedGroup); } catch (e) {} }
                     if (!isAdmin && (!knownLang || !savedGroup)) {
-                        location.href = "language.html";
+                        location.href = "index.html";
                         return;
                     }
                     // Nút Bảng điều khiển: chỉ admin mới thấy, dẫn sang trang dashboard.html riêng
@@ -251,7 +251,7 @@
                     // Admin và khách (chưa có nhóm) thấy toàn bộ.
                     // Trang này chỉ dành cho ngành Thực phẩm: học viên xây dựng quay về trang chủ xây dựng.
                     if (!isAdmin && savedGroup && savedGroup !== 'food') {
-                        location.href = "index.html";
+                        location.href = "index-xay-dung.html";
                         return;
                     }
                     const currentDeviceId = localStorage.getItem('my_device_id');
@@ -406,7 +406,7 @@
       <!-- Nút Đăng ký ĐÃ BỎ: tài khoản mới chỉ tạo qua đăng nhập Google/Apple ở trang login -->
     </div>
   </div>
-  <a href="language.html" class="lang-switch" data-i18n="lang_switch">🌐 Ngôn ngữ</a>
+  <a href="index.html?change=1" class="lang-switch" data-i18n="lang_switch">🌐 Ngôn ngữ</a>
   <!-- 🔀 Link tự đổi nhóm ngành ĐÃ BỎ: nhóm ngành do Admin chốt, học viên không tự đổi được nữa -->
 </header>
 

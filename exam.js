@@ -27,6 +27,16 @@
   // 📕 CHẾ ĐỘ SỔ CÂU SAI (exam.html?wrong=1): danh sách câu lấy từ exam_progress.wrong
   // sau khi tiến trình nạp xong (xem khối nạp tiến trình bên dưới) — không theo set/practice.
   const IS_DECK = params.get("wrong") === "1";
+  // SỔ CÂU SAI TÁCH THEO NGÀNH (yêu cầu của anh 2026-12-06): trang chủ ngành nào
+  // mở sổ với ?ind=tp (Thực phẩm) hoặc ?ind=xd (Xây dựng) thì buổi ôn CHỈ gồm
+  // câu sai của ngành đó — trang nào ra trang đó, không lộn nhau. Thiếu ind
+  // (link cũ) thì giữ hành vi cũ: gộp tất cả.
+  const DECK_IND = params.get("ind") === "tp" ? "tp" : (params.get("ind") === "xd" ? "xd" : null);
+  function deckKeyInIndustry(sk) {
+    if (!DECK_IND) return true;
+    const isFood = sk.indexOf("practice_food_") === 0;
+    return DECK_IND === "tp" ? isFood : !isFood;
+  }
   // Giao diện SỔ CÂU SAI theo phương án B (thẻ gọn): mọi CSS riêng của buổi ôn
   // được scope dưới body.deck-mode trong exam.html — chế độ thi thường không đổi.
   if (IS_DECK) document.body.classList.add('deck-mode');
@@ -258,7 +268,10 @@
 
   function deckCount() {
     let n = 0;
-    if (PROG.wrong) Object.keys(PROG.wrong).forEach(k => { n += Object.keys(PROG.wrong[k] || {}).length; });
+    if (PROG.wrong) Object.keys(PROG.wrong).forEach(k => {
+      if (IS_DECK && !deckKeyInIndustry(k)) return;
+      n += Object.keys(PROG.wrong[k] || {}).length;
+    });
     return n;
   }
 
@@ -316,6 +329,7 @@
     const items = [];
     const wrong = (PROG && PROG.wrong) || {};
     Object.keys(wrong).forEach(sk => {
+      if (!deckKeyInIndustry(sk)) return;
       let bank = null;
       if (sk.startsWith('set_')) bank = (window.QUESTION_SETS || {})[sk.slice(4)];
       else if (sk.startsWith('practice_')) bank = (window.PRACTICE_SETS || {})[sk.slice(9)];

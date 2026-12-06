@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Tokutei Gino — Từ vựng chuyên ngành Thực phẩm</title>
+  <link rel="icon" href="icon-192.png">
+  <meta name="theme-color" content="#F4F4F1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="i18n.js"></script>
+  <script src="vocab-food.js"></script>
+  <style>
+    .ind-tabs { display:flex; gap:8px; margin:12px 0 4px; }
+    .ind-tab { flex:1; text-align:center; padding:10px 4px; border-radius:12px; background:#fff; border:1.5px solid #E5DFC8; color:#5A5A55; font-weight:700; font-size:13.5px; text-decoration:none; }
+    .ind-tab.active { background:#C8102E; color:#fff; border-color:#C8102E; }
+    .vf-search { width:100%; box-sizing:border-box; padding:12px 14px; border:1.5px solid #E5DFC8; border-radius:12px; font-size:15px; margin:10px 0 6px; background:#fff; font-family:inherit; }
+    .vf-chapter { background:#fff; border:1.5px solid #E5DFC8; border-radius:14px; margin:9px 0; overflow:hidden; }
+    .vf-chapter summary { cursor:pointer; padding:13px 14px; font-weight:700; font-size:15px; color:#2A2118; list-style:none; }
+    .vf-chapter summary::-webkit-details-marker { display:none; }
+    .vf-chapter summary .vf-count { color:#C8102E; font-size:13px; font-weight:700; }
+    .vf-chapter .vf-desc { padding:0 14px 8px; color:#8B8B84; font-size:13px; }
+    .vf-row { display:flex; gap:10px; align-items:baseline; padding:8px 14px; border-top:1px solid #F1EDE0; }
+    .vf-term { font-weight:700; font-size:16.5px; color:#2A2118; min-width:38%; }
+    .vf-term rt { font-size:10.5px; color:#8B8B84; font-weight:500; }
+    .vf-mean { font-size:14.5px; color:#44423C; }
+    .vf-more { display:block; width:100%; padding:11px; background:#FBF4E2; border:none; border-top:1px solid #F1EDE0; font-weight:700; color:#C8102E; cursor:pointer; font-family:inherit; font-size:14px; }
+  </style>
+</head>
+<body class="mono">
+<main class="container">
+  <nav class="ind-tabs">
+    <a href="index-food.html" class="ind-tab" data-i18n="tab_exams">📝 Đề thi</a>
+    <a href="index-food.html#materials" class="ind-tab" data-i18n="tab_materials">📚 Tài liệu</a>
+    <a href="vocab-food.html" class="ind-tab active" data-i18n="tab_vocab">🔤 Từ vựng</a>
+  </nav>
+  <h1 class="board-section-title" data-i18n="vocab_food_heading">🔤 Từ vựng chuyên ngành Thực phẩm</h1>
+  <p style="color:#8B8B84; font-size:13.5px; margin:2px 2px 0;"><span id="vf-total"></span> — trích từ 19 đề mô phỏng, chia theo chủ đề của giáo trình chính thức.</p>
+  <input id="vf-q" class="vf-search" type="search" data-i18n-ph="vocab_search_ph" placeholder="Tìm từ (tiếng Nhật / tiếng Việt)…">
+  <div id="vf-results"></div>
+  <div id="vf-chapters"></div>
+</main>
+<script>
+(function () {
+  var data = window.FOOD_VOCAB || { total: 0, chapters: [] };
+  var totalEl = document.getElementById('vf-total');
+  if (totalEl) totalEl.textContent = t('vocab_count_unit', { n: data.total });
+  var PAGE = 60;
+  function termHtml(e) {
+    var term = e[0], reading = e[1] || '', mean = e[2] || '';
+    var t = (reading && reading !== term)
+      ? '<ruby>' + term + '<rt>' + reading + '</rt></ruby>'
+      : term;
+    return '<div class="vf-row"><span class="vf-term">' + t + '</span><span class="vf-mean">' + mean + '</span></div>';
+  }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function termHtmlSafe(e) {
+    var term = esc(e[0]), reading = esc(e[1] || ''), mean = esc(e[2] || '');
+    var t = (reading && e[1] !== e[0])
+      ? '<ruby>' + term + '<rt>' + reading + '</rt></ruby>'
+      : term;
+    return '<div class="vf-row"><span class="vf-term">' + t + '</span><span class="vf-mean">' + mean + '</span></div>';
+  }
+  var host = document.getElementById('vf-chapters');
+  data.chapters.forEach(function (ch, ci) {
+    var det = document.createElement('details');
+    det.className = 'vf-chapter';
+    det.innerHTML = '<summary>' + esc(ch.title) + ' <span class="vf-count">(' + ch.count + ')</span></summary>'
+      + (ch.desc ? '<div class="vf-desc">' + esc(ch.desc) + '</div>' : '')
+      + '<div class="vf-body"></div>';
+    var body = det.querySelector('.vf-body');
+    var shown = 0;
+    function renderMore() {
+      var frag = '';
+      var end = Math.min(shown + PAGE, ch.entries.length);
+      for (var i = shown; i < end; i++) frag += termHtmlSafe(ch.entries[i]);
+      shown = end;
+      var oldBtn = body.querySelector('.vf-more');
+      if (oldBtn) oldBtn.remove();
+      body.insertAdjacentHTML('beforeend', frag);
+      if (shown < ch.entries.length) {
+        var b = document.createElement('button');
+        b.className = 'vf-more'; b.type = 'button';
+        b.textContent = 'Xem thêm (' + (ch.entries.length - shown) + ')';
+        b.addEventListener('click', renderMore);
+        body.appendChild(b);
+      }
+    }
+    det.addEventListener('toggle', function () {
+      if (det.open && shown === 0) renderMore();
+    });
+    host.appendChild(det);
+  });
+  var q = document.getElementById('vf-q');
+  var res = document.getElementById('vf-results');
+  q.addEventListener('input', function () {
+    var needle = q.value.trim().toLowerCase();
+    if (!needle) { res.innerHTML = ''; host.style.display = ''; return; }
+    host.style.display = 'none';
+    var hits = [];
+    data.chapters.forEach(function (ch) {
+      ch.entries.forEach(function (e) {
+        if (hits.length >= 200) return;
+        if (e[0].toLowerCase().indexOf(needle) >= 0 || (e[1] || '').toLowerCase().indexOf(needle) >= 0 || (e[2] || '').toLowerCase().indexOf(needle) >= 0) hits.push(e);
+      });
+    });
+    res.innerHTML = '<div class="vf-chapter" style="padding-bottom:6px;"><summary style="cursor:default;">' +
+      t('vocab_count_unit', { n: hits.length }) + '</summary>' +
+      hits.map(termHtmlSafe).join('') + '</div>';
+  });
+})();
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js').catch(function(){});});}</script>
+<style>
+  body { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+  .tk-bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 950; display: flex; background: rgba(255,255,255,.97); border-top: 1.5px solid #C9A24B; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -4px 16px rgba(20,16,10,.08); font-family: "Be Vietnam Pro","Noto Sans JP",sans-serif; }
+  .tbn-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px; border-radius: 12px; text-decoration: none; color: #5A5A55; font-size: 11.5px; font-weight: 700; }
+  .tbn-item .tbn-ico { font-size: 21px; line-height: 1.15; }
+  .tbn-item.active { color: #C8102E; background: #FFF9EE; }
+  .tbn-item:active { transform: translateY(1px); }
+</style>
+<nav class="tk-bottom-nav">
+  <a href="premium.html?ind=tp" class="tbn-item"><span class="tbn-ico">⭐</span><span data-i18n="nav_upgrade">Nâng cấp</span></a>
+  <a href="index-food.html" class="tbn-item active"><span class="tbn-ico">🏠</span><span data-i18n="nav_home">Trang chủ</span></a>
+  <a href="settings.html" class="tbn-item"><span class="tbn-ico">⚙️</span><span data-i18n="nav_settings">Cài đặt</span></a>
+</nav>
+</body>
+</html>

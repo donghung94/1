@@ -1,7 +1,7 @@
-const CACHE_NAME = 'dh-quiz-v5';
+const CACHE_NAME = 'dh-quiz-v6';
 self.addEventListener('install', e=>{
   e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll([
-    './index.html','./index-food.html','./index-xay-dung.html','./exam.html','./style.css','./exam.js','./questions.js','./manifest.json','./icon-192.png','./icon-512.png','./login.html','./i18n.js','./language.html','./premium.html','./dang-ky.html','./tu-vung.html','./vocab-data.js'
+    './index.html','./index-food.html','./index-xay-dung.html','./exam.html','./style.css','./exam.js','./questions.js','./manifest.json','./icon-192.png','./icon-512.png','./login.html','./i18n.js','./language.html','./premium.html','./dang-ky.html','./tu-vung.html','./vocab-data.js','./vocab-food.html','./vocab-food.js'
   ])).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate', e=>{

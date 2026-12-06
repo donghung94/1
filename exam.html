@@ -24,6 +24,17 @@
     // module này chỉ việc resolve bằng kho phù hợp khi xác thực xong:
     // - Đã đăng nhập: đọc/ghi Firestore users/{uid}.exam_progress.
     // - Khách: đọc/ghi localStorage 'exam_progress_guest' trên máy này.
+    let examJsLoaded = false;
+    function loadExamJs() {
+        if (examJsLoaded) return;
+        examJsLoaded = true;
+        const sc = document.createElement('script');
+        sc.src = 'exam.js';
+        document.body.appendChild(sc);
+    }
+    // Phòng hờ: xác thực treo quá 6 giây thì vẫn nạp exam.js (tầng có thể cũ
+    // nhưng trang vẫn chạy) — không để học viên kẹt ở trang trắng.
+    setTimeout(loadExamJs, 6000);
     const resolveProgressStore = (store) => {
         if (window.__resolveProgressStore) {
             const r = window.__resolveProgressStore;
@@ -32,7 +43,17 @@
         } else if (!window.__progressStore) {
             window.__progressStore = Promise.resolve(store);
         }
+        loadExamJs();
     };
+    // Ngành của đề đang mở: đề thực phẩm (practice=food_*) và sổ câu sai mở từ
+    // trang thực phẩm (?wrong=1&ind=tp) thuộc ngành TP; còn lại là Xây dựng.
+    function examIndustry() {
+        const q = new URLSearchParams(location.search);
+        const pr = q.get('practice') || '';
+        if (/^food_/.test(pr)) return 'tp';
+        if (q.get('wrong') === '1' && q.get('ind') === 'tp') return 'tp';
+        return 'xd';
+    }
     const guestProgressStore = {
         load: async () => { try { return JSON.parse(localStorage.getItem('exam_progress_guest') || 'null'); } catch (e) { return null; } },
         save: async (obj) => { try { localStorage.setItem('exam_progress_guest', JSON.stringify(obj)); } catch (e) {} }
@@ -44,6 +65,7 @@
             // exam.js giới hạn 5 câu đầu và hiện BẢNG ĐĂNG NHẬP khi khách chạm câu thứ 6.
             localStorage.setItem('userTier', 'guest');
             localStorage.setItem('isPremium', 'false');
+            localStorage.setItem('premiumFood', 'false');
             resolveProgressStore(guestProgressStore);
             const guestNameEl = document.getElementById('user-display-name');
             if (guestNameEl) guestNameEl.innerText = t("guest_name");
@@ -62,8 +84,18 @@
                     const untilMs = !data.premiumUntil ? null
                         : (typeof data.premiumUntil.toMillis === 'function' ? data.premiumUntil.toMillis()
                         : (typeof data.premiumUntil.seconds === 'number' ? data.premiumUntil.seconds * 1000 : null));
-                    const isPremium = (data.isPremium === true && (untilMs === null || untilMs > Date.now())) || isAdmin;
-                    localStorage.setItem('isPremium', isPremium);
+                    // PREMIUM THEO NGÀNH (chính sách 2026-12-06): isPremium = Premium
+                    // Xây dựng; premiumFood = Premium Thực phẩm. Tầng của buổi thi
+                    // tính theo NGÀNH CỦA ĐỀ đang mở — Premium ngành này không mở
+                    // trần cho đề ngành kia. Admin gộp cả hai.
+                    const premXd = data.isPremium === true && (untilMs === null || untilMs > Date.now());
+                    const untilFoodMs = !data.premiumFoodUntil ? null
+                        : (typeof data.premiumFoodUntil.toMillis === 'function' ? data.premiumFoodUntil.toMillis()
+                        : (typeof data.premiumFoodUntil.seconds === 'number' ? data.premiumFoodUntil.seconds * 1000 : null));
+                    const premTp = data.premiumFood === true && (untilFoodMs === null || untilFoodMs > Date.now());
+                    const isPremium = isAdmin || (examIndustry() === 'tp' ? premTp : premXd);
+                    localStorage.setItem('isPremium', premXd || isAdmin);
+                    localStorage.setItem('premiumFood', premTp || isAdmin);
                     localStorage.setItem('userTier', isPremium ? 'premium' : 'free');
                     const currentDeviceId = localStorage.getItem('my_device_id');
                     const devices = data.devices || {};
@@ -81,8 +113,13 @@
                     // -> ẩn bài thi, hiện BẢNG THÔNG BÁO KHÓA NHÓM rồi đưa về trang chủ.
                     // Lý thuyết chung (set=*), đề đúng nhóm mình, khách và admin: không ảnh hưởng.
                     const practiceParam = new URLSearchParams(location.search).get('practice');
-                    const practiceGroupMatch = practiceParam ? practiceParam.match(/^g([123])(?:_|$)/) : null;
-                    if (!isAdmin && data.group && practiceGroupMatch && practiceGroupMatch[1] !== String(data.group)) {
+                    let setGroup = null;
+                    if (practiceParam && /^food_/.test(practiceParam)) setGroup = 'food';
+                    else {
+                        const gm = practiceParam ? practiceParam.match(/^g([123])(?:_|$)/) : null;
+                        if (gm) setGroup = gm[1];
+                    }
+                    if (!isAdmin && data.group && setGroup && setGroup !== String(data.group)) {
                         resolveProgressStore(null);
                         const quizEl = document.getElementById('quiz');
                         const resultEl = document.getElementById('result');
@@ -121,6 +158,7 @@
                     // (không premium) — vẫn cho làm bài, giới hạn 5 câu như free, không lỗi trang.
                     // Tiến trình tạm lưu trên máy theo uid (không tạo hồ sơ Firestore dở dang).
                     localStorage.setItem('isPremium', 'false');
+                    localStorage.setItem('premiumFood', 'false');
                     localStorage.setItem('userTier', 'free');
                     const lsKey = 'exam_progress_' + user.uid;
                     resolveProgressStore({
@@ -253,7 +291,9 @@
   <script src="food2_de19.js"></script>
 
   <script src="video-map.js"></script>
-  <script src="exam.js"></script>
+  <!-- exam.js KHÔNG nạp tĩnh ở đây nữa: module xác thực nạp nó SAU khi đã ghi
+       tầng người dùng (theo ngành của đề) vào localStorage — vá lỗi exam.js đọc
+       tầng cũ ngay khi mở trang (Premium bị tính là free, mất Đảo câu). -->
 
   <style>
     .hud { display: flex; align-items: center; gap: 10px; }

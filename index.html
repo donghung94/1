@@ -124,13 +124,15 @@
     import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
     // ===== BẢNG GỘP: chọn ngôn ngữ + nhóm ngành trong MỘT bảng, lưu một lần =====
-    // KHÓA NHÓM: học viên ĐÃ có nhóm trên Firestore thì phần nhóm bị chốt cứng
-    // (chỉ xem, không chọn lại được) — từ nay chỉ Admin mới đổi được nhóm.
-    // Học viên CHƯA có nhóm (lần đầu vào app) vẫn chọn nhóm ở bảng này như cũ.
+    // ĐỔI NGÀNH TỰ DO (chính sách của anh 2026-12-06): học viên ĐÃ có nhóm vẫn
+    // đổi được ngành/nhóm ở bảng này — chọn ngành KHÁC sẽ hiện HỎI XÁC NHẬN
+    // (kèm lưu ý Premium không chuyển theo ngành). existingGroup = nhóm đang
+    // lưu trên Firestore của tài khoản.
     let currentUser = null;
     let selectedLang = (window.I18N && I18N.getLang()) || 'vi';
     let selectedGroup = null;
     let groupLocked = false;
+    let existingGroup = null;
     try { selectedGroup = localStorage.getItem('app_group') || null; } catch (e) {}
 
     const authReady = new Promise((resolve) => {
@@ -143,8 +145,10 @@
             if (snap.exists()) {
               const data = snap.data();
               if (data.group) {
-                // Đã có nhóm -> CHỐT: nhóm lấy từ Firestore, không cho chọn lại
+                // Đã có nhóm: ghi nhớ để (a) vào thẳng trang ngành khi không ở
+                // chế độ đổi, (b) hỏi xác nhận khi học viên chọn ngành KHÁC.
                 groupLocked = true;
+                existingGroup = String(data.group);
                 selectedGroup = String(data.group);
                 try { localStorage.setItem('app_group', selectedGroup); } catch (e) {}
               }
@@ -179,11 +183,9 @@
       });
       document.querySelectorAll('[data-group]').forEach(function (el) {
         el.classList.toggle('selected', el.getAttribute('data-group') === selectedGroup);
-        el.classList.toggle('group-fixed', groupLocked);
-        el.disabled = groupLocked;
       });
       const note = document.getElementById('group-locked-note');
-      if (note) note.style.display = groupLocked ? 'block' : 'none';
+      if (note) note.style.display = 'none';
       const btn = document.getElementById('btn-continue');
       if (btn) btn.disabled = !(selectedLang && selectedGroup);
     }
@@ -197,18 +199,35 @@
       selectedLang = code;
       if (window.I18N) I18N.setLang(code);
       renderSelections();
-      // Học viên cũ đã chốt nhóm: chọn xong ngôn ngữ là vào thẳng trang ngành của mình.
-      if (groupLocked && selectedGroup) { finishBoard(selectedGroup); return; }
+      // Học viên cũ (không ở chế độ đổi): chọn xong ngôn ngữ là vào thẳng trang
+      // ngành của mình. Đang ở chế độ đổi (change=1) thì đi tiếp bước chọn ngành.
+      if (groupLocked && selectedGroup && !changeMode) { finishBoard(selectedGroup); return; }
       wizGo(1);
     };
 
+    function groupName(g) {
+      if (g === 'food') return t('group_food');
+      return t('group_' + g);
+    }
+    // Đổi sang ngành/nhóm KHÁC nhóm hiện tại -> hỏi xác nhận trước (kèm lưu ý
+    // Premium theo ngành). Trả về true nếu được đi tiếp.
+    function confirmSwitch(g) {
+      if (!existingGroup || g === existingGroup) return true;
+      return confirm(t('confirm_switch_industry', { from: groupName(existingGroup), to: groupName(g) }));
+    }
+
     window.selectIndustry = function (ind) {
-      if (ind === 'food') { selectedGroup = 'food'; finishBoard('food'); return; }
+      if (ind === 'food') {
+        if (!confirmSwitch('food')) return;
+        selectedGroup = 'food';
+        finishBoard('food');
+        return;
+      }
       wizGo(2);
     };
 
     window.selectGroup = function (g) {
-      if (groupLocked) return; // Nhóm đã chốt — chỉ Admin đổi được
+      if (!confirmSwitch(g)) return;
       selectedGroup = g;
       renderSelections();
       finishBoard(g);
@@ -221,17 +240,27 @@
         localStorage.setItem('app_lang', selectedLang);
         localStorage.setItem('app_group', g);
       } catch (e) {}
-      // Chờ trạng thái đăng nhập để lưu lựa chọn lên Firestore trong MỘT lần ghi.
-      // Nhóm đã chốt thì CHỈ ghi ngôn ngữ — không ghi đè nhóm của học viên.
+      // Chờ trạng thái đăng nhập để lưu lựa chọn lên Firestore trong MỘT lần ghi
+      // (ngôn ngữ + nhóm — đổi ngành tự do từ 2026-12-06).
       const user = currentUser || await Promise.race([
         authReady,
         new Promise((r) => setTimeout(() => r(null), 1500))
       ]);
       if (user) {
         try {
-          const payload = groupLocked ? { lang: selectedLang } : { lang: selectedLang, group: g };
-          await setDoc(doc(db, "users", user.uid), payload, { merge: true });
-        } catch (e) { console.warn("Không lưu được lựa chọn lên Firestore:", e); }
+          await setDoc(doc(db, "users", user.uid), { lang: selectedLang, group: g }, { merge: true });
+          existingGroup = g;
+        } catch (e) {
+          console.warn("Không lưu được lựa chọn lên Firestore:", e);
+          // Đổi ngành mà ghi Firestore thất bại: KHÔNG chuyển trang, khôi phục
+          // lựa chọn cũ trên máy và báo học viên — tránh cảnh máy báo ngành mới
+          // nhưng tài khoản vẫn ngành cũ.
+          if (existingGroup && g !== existingGroup) {
+            try { localStorage.setItem('app_group', existingGroup); } catch (e2) {}
+            alert(t('alert_switch_failed'));
+            return;
+          }
+        }
       }
       location.href = homeFor(g);
     }

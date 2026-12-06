@@ -83,6 +83,7 @@
         if (rawProgress && typeof rawProgress === 'object' &&
             rawProgress.wrong && typeof rawProgress.wrong === 'object') {
             Object.keys(rawProgress.wrong).forEach(k => {
+                if (k.indexOf('practice_food_') === 0) return; // Sổ tách theo ngành: trang này không tính câu sai Thực phẩm
                 const bucket = rawProgress.wrong[k];
                 if (bucket && typeof bucket === 'object') n += Object.keys(bucket).length;
             });
@@ -164,6 +165,7 @@
             // chạm câu 6 trang thi sẽ hiện BẢNG ĐĂNG NHẬP (xem exam.js).
             localStorage.setItem('userTier', 'guest');
             localStorage.setItem('isPremium', 'false');
+            localStorage.setItem('premiumFood', 'false');
             // Khách MỚI (chưa chọn ngôn ngữ & ngành): đưa qua trang chọn ngành trước,
             // đúng như học viên mới đăng nhập. Đã chọn Thực phẩm -> trang chủ thực phẩm.
             try {
@@ -285,6 +287,10 @@
                     // Ghi tầng người dùng cho trang thi (exam.js): 'premium' | 'free' ('guest' ghi ở nhánh chưa đăng nhập)
                     localStorage.setItem('userTier', isPremium ? 'premium' : 'free');
                     localStorage.setItem('isPremium', String(isPremium));
+                    const premiumFoodUntilMs = !data.premiumFoodUntil ? null
+                        : (typeof data.premiumFoodUntil.toMillis === 'function' ? data.premiumFoodUntil.toMillis()
+                        : (typeof data.premiumFoodUntil.seconds === 'number' ? data.premiumFoodUntil.seconds * 1000 : null));
+                    localStorage.setItem('premiumFood', String((data.premiumFood === true && (premiumFoodUntilMs === null || premiumFoodUntilMs > Date.now())) || isAdmin));
 
                     // 3. Điều khiển hiển thị Bảng thông báo ưu đãi
                     const promoSection = document.getElementById('promo-section');
@@ -415,6 +421,7 @@
     </div>
   </div>
   <a href="index.html?change=1" class="lang-switch" data-i18n="lang_switch">🌐 Ngôn ngữ</a>
+  <a href="index.html?change=1" class="lang-switch" data-i18n="btn_switch_industry">🔀 Đổi ngành</a>
   <!-- 🔀 Link tự đổi nhóm ngành ĐÃ BỎ: nhóm ngành do Admin chốt, học viên không tự đổi được nữa -->
 </header>
 
@@ -471,7 +478,7 @@
         <!-- ============================
      code thông báo giá khóa học
 ============================ -->
-        <a href="premium.html"
+        <a href="premium.html?ind=xd"
                 style="display:block; text-align:center; background: #C8102E; color: white; border: none; padding: 8px 15px; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; text-decoration: none; box-sizing: border-box;" data-i18n="btn_unlock_now">
             Mở khóa toàn bộ ngay
         </a>
@@ -518,7 +525,7 @@
        Số đếm do script chính điền từ exam_progress.wrong — khách tính từ
        localStorage của máy, học viên tính từ hồ sơ Firestore của mình.
        Bấm vào -> buổi ôn exam.html?wrong=1: đúng thì ra khỏi sổ, sai thì ở lại. -->
-  <a href="exam.html?wrong=1" class="deck-btn"><span data-i18n="deck_btn">📕 Sổ câu sai</span><span id="deck-count"></span><span class="deck-chevron" aria-hidden="true">›</span></a>
+  <a href="exam.html?wrong=1&ind=xd" class="deck-btn"><span data-i18n="deck_btn">📕 Sổ câu sai</span><span id="deck-count"></span><span class="deck-chevron" aria-hidden="true">›</span></a>
 
   <!-- 💬 Nút CHAT NỔI: mặc định trỏ trang đăng nhập (cho khách); module xác thực
        bên dưới sẽ đổi sang chat.html khi đã đăng nhập + hiện số tin chưa đọc -->
@@ -850,7 +857,7 @@
         
         <div style="display: flex; flex-direction: column; gap: 12px;">
             <!-- Nút chính: mua Premium tự phục vụ bằng VietQR (premium.html) -->
-            <a href="premium.html" data-i18n="btn_buy_vietqr" style="background:#C8102E; color:white; padding:12px; border-radius:10px; text-decoration:none; font-weight:bold; display:flex; align-items:center; justify-content:center; gap:12px;">
+            <a href="premium.html?ind=xd" data-i18n="btn_buy_vietqr" style="background:#C8102E; color:white; padding:12px; border-radius:10px; text-decoration:none; font-weight:bold; display:flex; align-items:center; justify-content:center; gap:12px;">
                 ⭐ Mua Premium — thanh toán VietQR
             </a>
 
@@ -914,7 +921,7 @@
   </style>
   <!-- Thanh điều hướng dưới: trái Nâng cấp | giữa Trang chủ | phải Cài đặt -->
   <nav class="tk-bottom-nav">
-    <a href="premium.html" class="tbn-item"><span class="tbn-ico">⭐</span><span data-i18n="nav_upgrade">Nâng cấp</span></a>
+    <a href="premium.html?ind=xd" class="tbn-item"><span class="tbn-ico">⭐</span><span data-i18n="nav_upgrade">Nâng cấp</span></a>
     <a href="index-xay-dung.html" class="tbn-item active"><span class="tbn-ico">🏠</span><span data-i18n="nav_home">Trang chủ</span></a>
     <a href="settings.html" class="tbn-item"><span class="tbn-ico">⚙️</span><span data-i18n="nav_settings">Cài đặt</span></a>
   </nav>

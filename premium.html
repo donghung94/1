@@ -74,6 +74,7 @@
     <div class="g-head">
         <a class="back-link" href="index.html" data-i18n="btn_home">🏠 Trang chủ</a>
         <h1 class="g-title" data-i18n="premium_heading">⭐ Nâng cấp Premium</h1>
+        <p id="pm-industry-banner" style="text-align:center; font-weight:700; color:#C8102E; margin:2px 0 0;"></p>
     </div>
 
     <!-- 🚫 GATE NATIVE (App Store 3.1.1): trong app bọc Capacitor KHÔNG hiện
@@ -187,6 +188,19 @@
     /* ===== HẰNG SỐ GÓI + NGÂN HÀNG — CHỈNH GIÁ/GÓI CHỈ Ở ĐÂY ===== */
     const TK_PACKAGE_ID = 'lifetime';          // Tokutei chỉ bán 1 gói: Trọn đời
     const TK_PREMIUM_PRICE_VND = 499000;       // 499.000₫ — giá cố định, không sale
+    // NGÀNH của lần mua này (Premium theo ngành — chính sách 2026-12-06): lấy
+    // từ ?ind=tp|xd trên URL (trang chủ mỗi ngành đã gắn sẵn); thiếu thì suy
+    // từ app_group trên máy; mặc định 'xd' (Xây dựng).
+    const TK_INDUSTRY = (() => {
+        const q = new URLSearchParams(location.search).get('ind');
+        if (q === 'tp' || q === 'xd') return q;
+        try { if (localStorage.getItem('app_group') === 'food') return 'tp'; } catch (e) {}
+        return 'xd';
+    })();
+    (function () {
+        const b = document.getElementById('pm-industry-banner');
+        if (b) b.textContent = '⭐ ' + t('premium_for_industry', { name: TK_INDUSTRY === 'tp' ? t('group_food') : t('industry_construction') });
+    })();
     const TK_BANK_ID = 'ICB';                  // VietinBank (mã VietQR)
     const TK_BANK_LABEL = 'VietinBank';
     const TK_BANK_ACC = '108888811513';        // cùng tài khoản với Sora Kanji
@@ -195,8 +209,11 @@
 
     /* =====================================================================
        HỢP ĐỒNG PREMIUM DÙNG CHUNG WEB + APP — KHÔNG ĐƯỢC PHÁ:
-       Premium CHỈ nằm ở hồ sơ Firestore users/{uid}:
-           isPremium: true  +  premiumUntil: null (trọn đời) | Timestamp (có hạn)
+       Premium nằm ở hồ sơ Firestore users/{uid}, TÁCH THEO NGÀNH (chính sách
+       2026-12-06: mua ở ngành nào chỉ mở Premium cho ngành đó):
+           Xây dựng:  isPremium: true   + premiumUntil: null | Timestamp
+           Thực phẩm: premiumFood: true + premiumFoodUntil: null | Timestamp
+       Đơn tk_orders ghi thêm industry: 'xd' | 'tp' — webhook cấp đúng ngành.
        - Web (VietQR): SePay webhook ghi đúng 2 trường này khi tiền về.
        - App native (IAP): giao dịch StoreKit thành công -> client gửi
          transactionId lên function verifyApplePurchase; BACKEND kiểm chứng
@@ -224,6 +241,23 @@
         if (!data || data.isPremium !== true) return false;
         const ms = tkPremiumUntilMs(data);
         return ms === null || ms > Date.now();
+    }
+    function tkUntilMsVal(v) {
+        if (v === null || v === undefined) return null;
+        if (typeof v.toMillis === 'function') { try { return v.toMillis(); } catch (e) { return null; } }
+        if (typeof v.seconds === 'number') return v.seconds * 1000;
+        if (typeof v === 'number') return v;
+        if (typeof v === 'string') { const t2 = Date.parse(v); return Number.isNaN(t2) ? null : t2; }
+        return null;
+    }
+    // Premium hiệu lực THEO NGÀNH: 'xd' đọc isPremium, 'tp' đọc premiumFood.
+    function tkEffectivePremiumFor(data, ind) {
+        if (ind === 'tp') {
+            if (!data || data.premiumFood !== true) return false;
+            const ms = tkUntilMsVal(data.premiumFoodUntil);
+            return ms === null || ms > Date.now();
+        }
+        return tkEffectivePremium(data);
     }
 
     /* true khi chạy trong app bọc Capacitor (iOS/Android) — KHÔNG phải PWA
@@ -364,7 +398,8 @@
     }
     function isPremiumNow() {
         // Admin được gộp vào Premium như index/exam (role nằm trong hồ sơ).
-        return tkEffectivePremium(currentProfile) || (currentProfile && currentProfile.role === 'admin');
+        // Từ 2026-12-06: kiểm tra Premium của ĐÚNG ngành trang này đang bán.
+        return tkEffectivePremiumFor(currentProfile, TK_INDUSTRY) || (currentProfile && currentProfile.role === 'admin');
     }
 
     /* Tạo doc tk_orders/{code} theo hợp đồng backend. Rules cấm client ĐỌC
@@ -382,6 +417,7 @@
             displayName: profileName(),
             package: TK_PACKAGE_ID,
             amount: TK_PREMIUM_PRICE_VND,
+            industry: TK_INDUSTRY,
             status: 'pending',
             createdAt: serverTimestamp()
         };
@@ -404,7 +440,7 @@
             shopMsg('', false);
         }
         const pend = tkPendingLoad();
-        if (pend && pend.uid === currentUser.uid) { renderCheckout(pend, true); return; }
+        if (pend && pend.uid === currentUser.uid && (pend.industry || 'xd') === TK_INDUSTRY) { renderCheckout(pend, true); return; }
         if (pend) tkPendingClear(); // đơn chờ của tài khoản khác
         creatingOrder = true;
         const btn = document.getElementById('pm-buy');
@@ -412,7 +448,7 @@
         shopMsg('', false);
         try {
             const code = await tkCreateOrder(1);
-            const order = { code: code, amount: TK_PREMIUM_PRICE_VND, uid: currentUser.uid, ack: false };
+            const order = { code: code, amount: TK_PREMIUM_PRICE_VND, uid: currentUser.uid, ack: false, industry: TK_INDUSTRY };
             tkPendingSave(order);
             renderCheckout(order, false);
         } catch (err) {
@@ -606,7 +642,7 @@
     /* Gửi transactionId lên backend kiểm chứng; true = Premium đã được ghi. */
     async function iapVerifyWithBackend(transaction) {
         const verify = httpsCallable(getFunctions(undefined, 'asia-northeast1'), 'verifyApplePurchase');
-        const res = await verify({ transactionId: String((transaction && transaction.transactionId) || '') });
+        const res = await verify({ transactionId: String((transaction && transaction.transactionId) || ''), industry: TK_INDUSTRY });
         return !!(res && res.data && res.data.ok);
     }
 

@@ -10,6 +10,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <script src="i18n.js"></script>
+  <style>
+    .wiz-viewport { overflow: hidden; }
+    .wiz-track { display: flex; transition: transform .45s cubic-bezier(.22,.9,.28,1); align-items: flex-start; }
+    .wiz-panel { min-width: 100%; box-sizing: border-box; padding: 0 2px; }
+    .wiz-back { background: none; border: none; color: #8B8B84; font-weight: 700; font-size: 14px; cursor: pointer; padding: 6px 2px; margin-bottom: 2px; }
+    .wiz-back:active { transform: translateY(1px); }
+  </style>
 </head>
 <body class="mono">
   <main class="lang-wrap">
@@ -19,7 +26,10 @@
       <p class="lang-sub">Pilih bahasa Anda • Choose your language</p>
     </div>
 
-    <!-- ===== PHẦN 1: NGÔN NGỮ ===== -->
+    <div class="wiz-viewport">
+      <div class="wiz-track" id="wiz-track">
+        <!-- ===== BƯỚC 1: NGÔN NGỮ ===== -->
+        <section class="wiz-panel">
     <button type="button" class="lang-card-opt" data-lang="vi" onclick="selectLang('vi')">
       <span class="lang-flag">🇻🇳</span>
       <span class="lang-texts">
@@ -47,9 +57,34 @@
       <span class="lang-code">EN</span>
     </button>
 
-    <!-- ===== PHẦN 2: NHÓM NGÀNH ===== -->
-    <h2 class="board-section-title" data-i18n="group_heading">🏗️ Bạn thuộc nhóm ngành nào?</h2>
+          <p id="group-locked-note" data-i18n="group_locked_note" style="display:none; font-size:13px; color:#8B8B84; text-align:center; margin:10px 4px 0;">🔒 Nhóm ngành của bạn đã được chốt. Muốn đổi nhóm, hãy liên hệ Admin.</p>
+        </section>
+        <!-- ===== BƯỚC 2: NGÀNH ===== -->
+        <section class="wiz-panel">
+          <button type="button" class="wiz-back" onclick="wizGo(0)" data-i18n="btn_back">⬅️ Quay lại</button>
+          <h2 class="board-section-title" data-i18n="industry_heading">🏭 Bạn học ngành nào?</h2>
+          <button type="button" class="lang-card-opt" onclick="selectIndustry('construction')">
+            <span class="lang-flag">🏗️</span>
+            <span class="lang-texts">
+              <span class="lang-name" data-i18n="industry_construction">Ngành Xây dựng (kensetsu)</span>
+              <span class="lang-desc">けんせつ • 建設</span>
+            </span>
+            <span class="lang-code">XD</span>
+          </button>
 
+          <button type="button" class="lang-card-opt" onclick="selectIndustry('food')">
+            <span class="lang-flag">🍱</span>
+            <span class="lang-texts">
+              <span class="lang-name" data-i18n="group_food">Ngành Thực phẩm (shokuhin)</span>
+              <span class="lang-desc">しょくひん • 食品</span>
+            </span>
+            <span class="lang-code">TP</span>
+          </button>
+        </section>
+        <!-- ===== BƯỚC 3: NHÓM XÂY DỰNG ===== -->
+        <section class="wiz-panel">
+          <button type="button" class="wiz-back" onclick="wizGo(1)" data-i18n="btn_back">⬅️ Quay lại</button>
+          <h2 class="board-section-title" data-i18n="group_heading">🏗️ Bạn thuộc nhóm ngành nào?</h2>
     <button type="button" class="lang-card-opt" data-group="1" onclick="selectGroup('1')">
       <span class="lang-flag">🏗️</span>
       <span class="lang-texts">
@@ -76,25 +111,9 @@
       </span>
       <span class="lang-code">G3</span>
     </button>
-
-    <button type="button" class="lang-card-opt" data-group="food" onclick="selectGroup('food')">
-      <span class="lang-flag">🍱</span>
-      <span class="lang-texts">
-        <span class="lang-name" data-i18n="group_food">Ngành Thực phẩm (shokuhin)</span>
-        <span class="lang-desc">しょくひん • 食品</span>
-      </span>
-      <span class="lang-code">TP</span>
-    </button>
-
-    <!-- 🔒 Chỉ hiện khi học viên ĐÃ có nhóm: nhóm đã chốt, chỉ Admin mới đổi được -->
-    <p id="group-locked-note" data-i18n="group_locked_note" style="display:none; font-size:13px; color:#8B8B84; text-align:center; margin:10px 4px 0;">🔒 Nhóm ngành của bạn đã được chốt. Muốn đổi nhóm, hãy liên hệ Admin.</p>
-    <style>
-      .lang-card-opt.group-fixed { opacity: .5; cursor: not-allowed; }
-      .lang-card-opt.group-fixed.selected { opacity: .9; outline: 2px solid #C9A24B; }
-    </style>
-
-    <!-- ===== NÚT TIẾP TỤC: chỉ bật khi đã chọn đủ ngôn ngữ + nhóm ngành ===== -->
-    <button type="button" id="btn-continue" class="board-continue" data-i18n="btn_continue" onclick="confirmBoard()" disabled>Tiếp tục</button>
+        </section>
+      </div>
+    </div>
 
     <p class="lang-note" data-i18n="lang_note">Bạn có thể đổi ngôn ngữ bất cứ lúc nào ở trang chủ.</p>
   </main>
@@ -169,23 +188,38 @@
       if (btn) btn.disabled = !(selectedLang && selectedGroup);
     }
 
+    window.wizGo = function (step) {
+      const tr = document.getElementById('wiz-track');
+      if (tr) tr.style.transform = 'translateX(-' + (step * 100) + '%)';
+    };
+
     window.selectLang = function (code) {
       selectedLang = code;
       if (window.I18N) I18N.setLang(code);
       renderSelections();
+      // Học viên cũ đã chốt nhóm: chọn xong ngôn ngữ là vào thẳng trang ngành của mình.
+      if (groupLocked && selectedGroup) { finishBoard(selectedGroup); return; }
+      wizGo(1);
+    };
+
+    window.selectIndustry = function (ind) {
+      if (ind === 'food') { selectedGroup = 'food'; finishBoard('food'); return; }
+      wizGo(2);
     };
 
     window.selectGroup = function (g) {
       if (groupLocked) return; // Nhóm đã chốt — chỉ Admin đổi được
       selectedGroup = g;
       renderSelections();
+      finishBoard(g);
     };
 
-    window.confirmBoard = async function () {
-      if (!selectedLang || !selectedGroup) return;
+    async function finishBoard(g) {
+      if (!selectedLang || !g) return;
+      selectedGroup = g;
       try {
         localStorage.setItem('app_lang', selectedLang);
-        localStorage.setItem('app_group', selectedGroup);
+        localStorage.setItem('app_group', g);
       } catch (e) {}
       // Chờ trạng thái đăng nhập để lưu lựa chọn lên Firestore trong MỘT lần ghi.
       // Nhóm đã chốt thì CHỈ ghi ngôn ngữ — không ghi đè nhóm của học viên.
@@ -195,12 +229,13 @@
       ]);
       if (user) {
         try {
-          const payload = groupLocked ? { lang: selectedLang } : { lang: selectedLang, group: selectedGroup };
+          const payload = groupLocked ? { lang: selectedLang } : { lang: selectedLang, group: g };
           await setDoc(doc(db, "users", user.uid), payload, { merge: true });
         } catch (e) { console.warn("Không lưu được lựa chọn lên Firestore:", e); }
       }
-      location.href = homeFor(selectedGroup);
-    };
+      location.href = homeFor(g);
+    }
+    window.confirmBoard = function () { if (selectedGroup) finishBoard(selectedGroup); };
 
     renderSelections();
     maybeForward();

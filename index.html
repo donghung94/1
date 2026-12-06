@@ -164,6 +164,8 @@
             // chạm câu 6 trang thi sẽ hiện BẢNG ĐĂNG NHẬP (xem exam.js).
             localStorage.setItem('userTier', 'guest');
             localStorage.setItem('isPremium', 'false');
+            // Khách đã chọn ngành Thực phẩm ở trang chọn ngôn ngữ & nhóm -> sang trang chủ thực phẩm.
+            try { if (localStorage.getItem('app_group') === 'food') { location.href = "index-food.html"; return; } } catch (e) {}
             const wsGuest = document.getElementById('welcome-section');
             if (wsGuest) wsGuest.style.setProperty('display', 'none', 'important');
             const ctaGuest = document.getElementById('guest-cta');

@@ -248,6 +248,12 @@
                                 if (card) card.style.display = 'none';
                             }
                         });
+                        // Nhóm Thực phẩm: học viên xây dựng (1/2/3) không thấy thẻ thực phẩm;
+                        // học viên thực phẩm đã được vòng lặp trên ẩn cả 3 thẻ xây dựng.
+                        if (savedGroup !== 'food') {
+                            const fcard = document.getElementById('practice-card-food');
+                            if (fcard) fcard.style.display = 'none';
+                        }
                     }
                     const currentDeviceId = localStorage.getItem('my_device_id');
                     const devices = data.devices || {};
@@ -578,6 +584,31 @@
   </div>
     <!-- ✅ KHU ĐỀ THỰC HÀNH NHÓM 3 -->
   <!-- ========================= -->
+  <!-- ✅ KHU ĐỀ THỰC PHẨM – ĐẶC ĐỊNH KỸ NĂNG SỐ 2 -->
+  <div class="card" id="practice-card-food">
+    <h2 data-i18n="practice_food">🍱 Đề thực phẩm – Đặc định kỹ năng số 2</h2>
+    <ul class="exam-list">
+      <li><a href="exam.html?practice=food_1" data-i18n-html="food_1_html">Đề mô phỏng 1 – (50 câu)</a></li>
+      <li><a href="exam.html?practice=food_2" data-i18n-html="food_2_html">Đề mô phỏng 2 – (50 câu)</a></li>
+      <li><a href="exam.html?practice=food_3" data-i18n-html="food_3_html">Đề mô phỏng 3 – (50 câu)</a></li>
+      <li><a href="exam.html?practice=food_4" data-i18n-html="food_4_html">Đề mô phỏng 4 – (50 câu)</a></li>
+      <li><a href="exam.html?practice=food_5" data-i18n-html="food_5_html">Đề mô phỏng 5 – (50 câu)</a></li>
+      <li><a href="exam.html?practice=food_6" data-i18n-html="food_6_html">Đề mô phỏng 6 – (50 câu)</a></li>
+      <li><a href="exam.html?practice=food_7" data-i18n-html="food_7_html">Đề mô phỏng 7 – (50 câu)</a></li>
+      <li><a href="exam.html?practice=food_8" data-i18n-html="food_8_html">Đề mô phỏng 8 – (50 câu)</a></li>
+      <li><a href="exam.html?practice=food_9" data-i18n-html="food_9_html">Đề mô phỏng 9 – (50 câu)</a></li>
+      <li><a href="exam.html?practice=food_10" data-i18n-html="food_10_html">Đề mô phỏng 10 – (50 câu)</a></li>
+      <li><a href="exam.html?practice=food_11" data-i18n-html="food_11_html">Đề mô phỏng 11 – (50 câu)</a></li>
+      <li><a href="exam.html?practice=food_12" data-i18n-html="food_12_html">Đề mô phỏng 12 – (50 câu)</a></li>
+      <li><a href="exam.html?practice=food_13" data-i18n-html="food_13_html">Đề mô phỏng 13 – (50 câu)</a></li>
+      <li><a href="exam.html?practice=food_14" data-i18n-html="food_14_html">Đề mô phỏng 14 – (50 câu)</a></li>
+      <li><a href="exam.html?practice=food_15" data-i18n-html="food_15_html">Đề mô phỏng 15 – (50 câu)</a></li>
+      <li><a href="exam.html?practice=food_16" data-i18n-html="food_16_html">Đề mô phỏng 16 – (50 câu)</a></li>
+      <li><a href="exam.html?practice=food_17" data-i18n-html="food_17_html">Đề mô phỏng 17 – (50 câu)</a></li>
+      <li><a href="exam.html?practice=food_18" data-i18n-html="food_18_html">Đề mô phỏng 18 – (50 câu)</a></li>
+      <li><a href="exam.html?practice=food_19" data-i18n-html="food_19_html">Đề cuối – Ôn tập tổng hợp (50 câu)</a></li>
+    </ul>
+  </div>
   <div class="card" id="practice-card-g3">
     <h2 data-i18n="practice_g3">🧰 Đề thực hành nhóm 3</h2>
     <ul class="exam-list">

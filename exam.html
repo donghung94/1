@@ -198,13 +198,42 @@
         shuffleToggle.checked = isShuffle;
 
         shuffleToggle.onchange = () => {
-            localStorage.setItem('user_shuffle', shuffleToggle.checked);
-            if(confirm(t(shuffleToggle.checked ? "confirm_shuffle_on" : "confirm_shuffle_off"))) {
-                location.reload();
-            } else {
-                shuffleToggle.checked = !shuffleToggle.checked;
-            }
+            askShuffle(shuffleToggle.checked, shuffleToggle);
         };
+    }
+
+    // Hỏi xác nhận bật/tắt đảo câu bằng MODAL trong trang (không dùng confirm()
+    // mặc định — bị chặn/treo ở trình duyệt nhúng Zalo/Messenger và nhiều
+    // webview, làm công tắc trông như bấm không ăn). Đồng ý mới lưu + tải lại
+    // trang; chọn Ở lại thì công tắc trở về trạng thái cũ.
+    let pendingShuffle = null;
+    let shuffleModalWired = false;
+    function askShuffle(target, toggleEl) {
+        const modal = document.getElementById('shuffle-modal');
+        const txt = document.getElementById('shuffle-modal-text');
+        if (!modal || !txt) {
+            try { localStorage.setItem('user_shuffle', target); } catch (e) {}
+            location.reload();
+            return;
+        }
+        if (!shuffleModalWired) {
+            shuffleModalWired = true;
+            const ok = document.getElementById('shuffle-modal-ok');
+            const cancel = document.getElementById('shuffle-modal-cancel');
+            if (ok) ok.addEventListener('click', function () {
+                modal.style.display = 'none';
+                const p = pendingShuffle; pendingShuffle = null;
+                if (p) { try { localStorage.setItem('user_shuffle', p.target); } catch (e) {} location.reload(); }
+            });
+            if (cancel) cancel.addEventListener('click', function () {
+                modal.style.display = 'none';
+                const p = pendingShuffle; pendingShuffle = null;
+                if (p && p.toggleEl) p.toggleEl.checked = !p.target;
+            });
+        }
+        txt.textContent = t(target ? 'confirm_shuffle_on' : 'confirm_shuffle_off');
+        pendingShuffle = { target: target, toggleEl: toggleEl };
+        modal.style.display = 'flex';
     }
 </script>
 
@@ -236,6 +265,17 @@
   </div>
 </header>
       
+  <!-- Modal xác nhận bật/tắt đảo câu (thay confirm() mặc định) -->
+  <div id="shuffle-modal" style="display:none; position:fixed; inset:0; background:rgba(20,16,10,.45); z-index:1200; align-items:center; justify-content:center; padding:18px;">
+    <div style="background:#fff; border-radius:16px; padding:20px 18px; max-width:420px; width:100%; box-shadow:0 12px 40px rgba(0,0,0,.25);">
+      <p id="shuffle-modal-text" style="font-size:15px; line-height:1.55; margin:0 0 16px; color:#2A2118;"></p>
+      <div style="display:flex; gap:10px;">
+        <button type="button" id="shuffle-modal-cancel" data-i18n="btn_stay" style="flex:1; padding:12px; border-radius:10px; border:1.5px solid #E5DFC8; background:#fff; font-weight:700; cursor:pointer; font-family:inherit; font-size:14.5px;">Ở lại</button>
+        <button type="button" id="shuffle-modal-ok" data-i18n="btn_agree" style="flex:1; padding:12px; border-radius:10px; border:none; background:#C8102E; color:#fff; font-weight:700; cursor:pointer; font-family:inherit; font-size:14.5px;">Đồng ý</button>
+      </div>
+    </div>
+  </div>
+
   <main class="container">
     <div id="exam-loading" style="text-align:center; padding:34px 10px; color:#8B8B84; font-weight:600;">⏳ Đang tải đề thi…</div>
     <div id="quiz" class="card"></div>

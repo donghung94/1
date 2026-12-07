@@ -397,16 +397,11 @@
         }
         if (profileEmail()) return profileEmail();
         if (ae) return ae;
-        const entered = window.prompt('Tài khoản của bạn chưa có email. Nhập email của bạn để mua gói — đơn hàng và Premium sẽ gắn với email này:', '');
-        if (!entered) return '';
-        const em = String(entered).trim();
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { shopMsg('Email chưa đúng định dạng, bạn nhập lại giúp mình nhé.', true); return ''; }
-        try {
-            await setDoc(doc(db, 'users', currentUser.uid), { email: em }, { merge: true });
-            if (!currentProfile) currentProfile = {};
-            currentProfile.email = em;
-        } catch (_) { return ''; }
-        return em;
+        /* 2026-12-07: mot so tai khoan Google KHONG co email o bat ky dau
+           (ban ghi Auth cung trong - TV0032). Khong hoi nhap tay nua:
+           tra '' va de startCheckout tao don khong email (don khop bang
+           ma TK + uid, email chi la thong tin phu cho admin). */
+        return '';
     }
     function isPremiumNow() {
         // Admin được gộp vào Premium như index/exam (role nằm trong hồ sơ).
@@ -417,11 +412,10 @@
     /* Tạo doc tk_orders/{code} theo hợp đồng backend. Rules cấm client ĐỌC
        tk_orders nên không kiểm tra trùng bằng get() được: set() trùng mã sẽ
        bị chặn dạng update (permission-denied) -> sinh mã mới, tối đa 3 lần
-       (đúng luật của Sora). Tài khoản chưa có email thì reject 'no-email'. */
+       (đúng luật của Sora). Email khong bat buoc tu 2026-12-07 (xem ensureEmail). */
     async function tkCreateOrder(attempt) {
         attempt = attempt || 1;
-        const email = profileEmail();
-        if (!email) throw new Error('no-email');
+        const email = profileEmail() || '';
         const code = tkGenOrderCode();
         const data = {
             uid: currentUser.uid,
@@ -447,8 +441,7 @@
         if (creatingOrder) return;
         if (isPremiumNow()) { renderPremium(false); return; }
         if (!profileEmail()) {
-            const em = await ensureEmail();
-            if (!em) { const m = document.getElementById('pm-msg'); if (m && !m.textContent) shopMsg(t('premium_no_email'), true); return; }
+            try { await ensureEmail(); } catch (_) {}
             shopMsg('', false);
         }
         const pend = tkPendingLoad();

@@ -28,6 +28,8 @@
     function loadExamJs() {
         if (examJsLoaded) return;
         examJsLoaded = true;
+        const ld = document.getElementById('exam-loading');
+        if (ld) ld.remove();
         const sc = document.createElement('script');
         sc.src = 'exam.js';
         document.body.appendChild(sc);
@@ -235,6 +237,7 @@
 </header>
       
   <main class="container">
+    <div id="exam-loading" style="text-align:center; padding:34px 10px; color:#8B8B84; font-weight:600;">⏳ Đang tải đề thi…</div>
     <div id="quiz" class="card"></div>
     <div id="result" class="card" style="display:none"></div>
   </main>

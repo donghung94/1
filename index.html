@@ -118,6 +118,17 @@
     <p class="lang-note" data-i18n="lang_note">Bạn có thể đổi ngôn ngữ bất cứ lúc nào ở trang chủ.</p>
   </main>
 
+  <!-- Modal xác nhận đổi ngành (thay confirm() mặc định) -->
+  <div id="switch-modal" style="display:none; position:fixed; inset:0; background:rgba(20,16,10,.45); z-index:1200; align-items:center; justify-content:center; padding:18px;">
+    <div style="background:#fff; border-radius:16px; padding:20px 18px; max-width:420px; width:100%; box-shadow:0 12px 40px rgba(0,0,0,.25);">
+      <p id="switch-modal-text" style="font-size:15px; line-height:1.55; margin:0 0 16px; white-space:pre-line; color:#2A2118;"></p>
+      <div style="display:flex; gap:10px;">
+        <button type="button" id="switch-modal-cancel" data-i18n="btn_stay" style="flex:1; padding:12px; border-radius:10px; border:1.5px solid #E5DFC8; background:#fff; font-weight:700; cursor:pointer; font-family:inherit; font-size:14.5px;">Ở lại</button>
+        <button type="button" id="switch-modal-ok" data-i18n="btn_switch_industry" style="flex:1; padding:12px; border-radius:10px; border:none; background:#C8102E; color:#fff; font-weight:700; cursor:pointer; font-family:inherit; font-size:14.5px;">🔀 Đổi ngành</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { auth, db } from "./firebase.js";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
@@ -210,27 +221,48 @@
       return t('group_' + g);
     }
     // Đổi sang ngành/nhóm KHÁC nhóm hiện tại -> hỏi xác nhận trước (kèm lưu ý
-    // Premium theo ngành). Trả về true nếu được đi tiếp.
-    function confirmSwitch(g) {
-      if (!existingGroup || g === existingGroup) return true;
-      return confirm(t('confirm_switch_industry', { from: groupName(existingGroup), to: groupName(g) }));
+    // Premium theo ngành). Dùng MODAL trong trang thay cho confirm() mặc định:
+    // confirm() bị nhiều trình duyệt nhúng (Zalo/Messenger) và môi trường tự
+    // động chặn/bỏ qua khiến nút Thực phẩm bấm không phản hồi.
+    let pendingSwitch = null;
+    function askSwitch(g, proceed) {
+      if (!existingGroup || g === existingGroup) { proceed(); return; }
+      const modal = document.getElementById('switch-modal');
+      const txt = document.getElementById('switch-modal-text');
+      if (!modal || !txt) {
+        if (confirm(t('confirm_switch_industry', { from: groupName(existingGroup), to: groupName(g) }))) proceed();
+        return;
+      }
+      txt.textContent = t('confirm_switch_industry', { from: groupName(existingGroup), to: groupName(g) });
+      pendingSwitch = proceed;
+      modal.style.display = 'flex';
     }
+    (function wireSwitchModal() {
+      const modal = document.getElementById('switch-modal');
+      if (!modal) return;
+      const ok = document.getElementById('switch-modal-ok');
+      const cancel = document.getElementById('switch-modal-cancel');
+      if (ok) ok.addEventListener('click', function () {
+        modal.style.display = 'none';
+        const f = pendingSwitch; pendingSwitch = null;
+        if (f) f();
+      });
+      if (cancel) cancel.addEventListener('click', function () {
+        modal.style.display = 'none';
+        pendingSwitch = null;
+      });
+    })();
 
     window.selectIndustry = function (ind) {
       if (ind === 'food') {
-        if (!confirmSwitch('food')) return;
-        selectedGroup = 'food';
-        finishBoard('food');
+        askSwitch('food', function () { selectedGroup = 'food'; finishBoard('food'); });
         return;
       }
       wizGo(2);
     };
 
     window.selectGroup = function (g) {
-      if (!confirmSwitch(g)) return;
-      selectedGroup = g;
-      renderSelections();
-      finishBoard(g);
+      askSwitch(g, function () { selectedGroup = g; renderSelections(); finishBoard(g); });
     };
 
     async function finishBoard(g) {

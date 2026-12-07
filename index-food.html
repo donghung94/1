@@ -198,7 +198,7 @@
                     const data = userSnap.data();
 
                     // Nút chat nổi (kiểu Messenger) khi đã đăng nhập:
-                    // - Học viên: vào thẳng chat.html + huy hiệu số tin Admin chưa đọc.
+                    // - Học viên: bấm nút -> mở BẢNG CHAT NỔI (nhúng chat.html) + huy hiệu số tin Admin chưa đọc.
                     // - ADMIN: vào Hộp thư hỗ trợ ở dashboard (danh sách hội thoại kiểu
                     //   Messenger) + huy hiệu = SỐ HỌC VIÊN đang có tin chưa đọc
                     //   (đếm theo người, không cộng tổng số tin) — realtime.
@@ -556,6 +556,56 @@
           fab.style.display = 'none';
         });
       }
+    })();
+  </script>
+  <!-- Bang chat noi kieu Messenger: hoc vien bam nut chat -> bang truot len
+       ngay tai trang (nhung chat.html?embed=1), khong roi trang. Khach van
+       sang trang dang nhap, Admin van sang Hop thu ho tro (theo href module dat). -->
+  <div id="chat-panel-backdrop" class="chat-panel-backdrop" style="display:none"></div>
+  <div id="chat-panel" class="chat-panel" style="display:none" role="dialog" aria-label="Chat ho tro">
+    <div class="chat-panel-head">
+      <span class="chat-panel-title" data-i18n="chat_title">Chat hỗ trợ</span>
+      <button type="button" id="chat-panel-close" class="chat-panel-close" aria-label="Dong chat">✕</button>
+    </div>
+    <iframe id="chat-panel-frame" class="chat-panel-frame" title="Chat ho tro"></iframe>
+  </div>
+  <style>
+    .chat-panel-backdrop { position: fixed; inset: 0; background: rgba(20,16,10,.45); z-index: 1100; }
+    .chat-panel { position: fixed; z-index: 1101; background: #fff; display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(0,0,0,.30); overflow: hidden; }
+    @media (max-width: 640px) { .chat-panel { left: 0; right: 0; bottom: 0; height: 82dvh; border-radius: 18px 18px 0 0; } }
+    @media (min-width: 641px) { .chat-panel { right: 20px; bottom: 20px; width: 384px; height: 600px; max-height: calc(100dvh - 40px); border-radius: 18px; } }
+    .chat-panel-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: linear-gradient(45deg, #006AFF 0%, #A033FF 55%, #FF5280 100%); color: #fff; font-family: "Be Vietnam Pro","Noto Sans JP",sans-serif; }
+    .chat-panel-title { font-weight: 800; font-size: 15px; }
+    .chat-panel-close { background: rgba(255,255,255,.22); border: none; color: #fff; width: 30px; height: 30px; border-radius: 50%; font-size: 13px; font-weight: 700; cursor: pointer; line-height: 1; }
+    .chat-panel-frame { flex: 1; width: 100%; border: 0; background: #F4F4F1; }
+  </style>
+  <script>
+    (function () {
+      var fab = document.getElementById('chat-fab');
+      var panel = document.getElementById('chat-panel');
+      var backdrop = document.getElementById('chat-panel-backdrop');
+      var frame = document.getElementById('chat-panel-frame');
+      var closeBtn = document.getElementById('chat-panel-close');
+      if (!fab || !panel || !frame) return;
+      var loaded = false;
+      function openPanel() {
+        if (!loaded) { frame.src = 'chat.html?embed=1'; loaded = true; }
+        panel.style.display = 'flex';
+        if (backdrop) backdrop.style.display = 'block';
+        document.body.style.overflow = 'hidden';
+      }
+      function closePanel() {
+        panel.style.display = 'none';
+        if (backdrop) backdrop.style.display = 'none';
+        document.body.style.overflow = '';
+      }
+      fab.addEventListener('click', function (e) {
+        if (e.target && e.target.closest && e.target.closest('#chat-fab-close')) return;
+        if (fab.getAttribute('href') === 'chat.html') { e.preventDefault(); openPanel(); }
+      });
+      if (closeBtn) closeBtn.addEventListener('click', closePanel);
+      if (backdrop) backdrop.addEventListener('click', closePanel);
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && panel.style.display !== 'none') closePanel(); });
     })();
   </script>
 

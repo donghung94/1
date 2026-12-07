@@ -540,19 +540,19 @@
   <a id="chat-fab" href="login.html" class="chat-fab"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="#fff" d="M12 2C6.48 2 2 6.14 2 11.25c0 2.9 1.44 5.5 3.7 7.17V22l3.4-1.87c.9.25 1.87.38 2.9.38 5.52 0 10-4.14 10-9.25S17.52 2 12 2zm1.1 12.46l-2.6-2.77-4.97 2.77 5.47-5.8 2.63 2.77 4.9-2.77-5.43 5.8z"/></svg><span id="chat-fab-badge" class="chat-fab-badge" style="display:none"></span><span id="chat-fab-close" class="chat-fab-close" role="button" aria-label="Tắt nút chat">✕</span></a>
   <script>
     // ✕ nhỏ ở góc trên nút chat nổi: ai không thích thì tắt; lựa chọn được nhớ
-    // trên máy (localStorage 'chat_btn_dismissed'). Chat vẫn mở được từ trang Hướng dẫn học.
+    // trong phiên này (sessionStorage 'chat_btn_dismissed'). Chat vẫn mở được từ trang Hướng dẫn học.
     (function () {
       var fab = document.getElementById('chat-fab');
       if (!fab) return;
       try {
-        if (localStorage.getItem('chat_btn_dismissed') === '1') { fab.style.display = 'none'; return; }
+        if (sessionStorage.getItem('chat_btn_dismissed') === '1') { fab.style.display = 'none'; return; }
       } catch (e) {}
       var closeBtn = document.getElementById('chat-fab-close');
       if (closeBtn) {
         closeBtn.addEventListener('click', function (ev) {
           ev.preventDefault();
           ev.stopPropagation();
-          try { localStorage.setItem('chat_btn_dismissed', '1'); } catch (e) {}
+          try { sessionStorage.setItem('chat_btn_dismissed', '1'); } catch (e) {}
           fab.style.display = 'none';
         });
       }

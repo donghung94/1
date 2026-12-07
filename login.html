@@ -361,6 +361,7 @@
             const currentDeviceName = getDeviceName();
 
             const userDocRef = doc(db, "users", user.uid);
+            const authEmail = user.email || ((user.providerData || []).map(function (p) { return p && p.email; }).filter(Boolean)[0]) || '';
             const userSnap = await getDoc(userDocRef);
 
             if (!userSnap.exists()) {
@@ -369,7 +370,7 @@
                     name: user.displayName || "Học viên",
                     // Chỉ ghi email khi có thật: Apple có thể trả về user không có email
                     // (email = null) — luật Firestore bắt email phải là chuỗi nên ghi null sẽ bị chặn.
-                    ...(user.email ? { email: user.email } : {}),
+                    ...(authEmail ? { email: authEmail } : {}),
                     status: "active",
                     isPremium: false,
                     device_count: 1, // Ghi nhận 1 máy ngay
@@ -393,8 +394,8 @@
                 const userData = userSnap.data();
                 // Bo sung email vao ho so cu dang trong (Auth co, ho so khong):
                 // thieu email lam trang Premium chan mua goi du tai khoan email.
-                if (!userData.email && user.email) {
-                    try { await updateDoc(userDocRef, { email: user.email }); userData.email = user.email; } catch (e) {}
+                if (!userData.email && authEmail) {
+                    try { await updateDoc(userDocRef, { email: authEmail }); userData.email = authEmail; } catch (e) {}
                 }
                 // Tạo biến kiểm tra Admin
                 const isAdmin = userData.role === 'admin';

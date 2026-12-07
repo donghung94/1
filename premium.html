@@ -363,8 +363,15 @@
     let currentProfile = null;   // users/{uid} (nguồn sự thật cho Premium)
     let creatingOrder = false;
 
+    function authEmail() {
+        if (!currentUser) return '';
+        if (currentUser.email) return currentUser.email;
+        const pd = currentUser.providerData || [];
+        for (let i = 0; i < pd.length; i++) { if (pd[i] && pd[i].email) return pd[i].email; }
+        return '';
+    }
     function profileEmail() {
-        return (currentProfile && currentProfile.email) || (currentUser && currentUser.email) || '';
+        return (currentProfile && currentProfile.email) || authEmail();
     }
     function profileName() {
         return (currentProfile && currentProfile.name) || (currentUser && currentUser.displayName) || 'Học viên';
@@ -381,10 +388,15 @@
             const snap = await getDoc(doc(db, 'users', currentUser.uid));
             if (snap.exists()) currentProfile = snap.data();
         } catch (_) {}
-        if (currentProfile && !currentProfile.email && currentUser && currentUser.email) {
-            try { await updateDoc(doc(db, 'users', currentUser.uid), { email: currentUser.email }); currentProfile.email = currentUser.email; } catch (_) {}
+        let ae = authEmail();
+        if (!ae && currentUser && currentUser.getIdTokenResult) {
+            try { const tk = await currentUser.getIdTokenResult(true); if (tk && tk.claims && tk.claims.email) ae = String(tk.claims.email); } catch (_) {}
+        }
+        if (ae && currentProfile && !currentProfile.email) {
+            try { await updateDoc(doc(db, 'users', currentUser.uid), { email: ae }); currentProfile.email = ae; } catch (_) {}
         }
         if (profileEmail()) return profileEmail();
+        if (ae) return ae;
         const entered = window.prompt('Tài khoản của bạn chưa có email. Nhập email của bạn để mua gói — đơn hàng và Premium sẽ gắn với email này:', '');
         if (!entered) return '';
         const em = String(entered).trim();
@@ -775,8 +787,9 @@
             // là trang này tự lật sang trạng thái thành công, không cần tải lại.
             onSnapshot(doc(db, 'users', user.uid), (snap) => {
                 currentProfile = snap.exists() ? snap.data() : null;
-                if (currentProfile && !currentProfile.email && user.email) {
-                    try { updateDoc(doc(db, 'users', user.uid), { email: user.email }); currentProfile.email = user.email; } catch (_) {}
+                const snapEmail = user.email || ((user.providerData || []).map(function (p) { return p && p.email; }).filter(Boolean)[0]) || '';
+                if (currentProfile && !currentProfile.email && snapEmail) {
+                    try { updateDoc(doc(db, 'users', user.uid), { email: snapEmail }); currentProfile.email = snapEmail; } catch (_) {}
                 }
                 if (isPremiumNow()) {
                     const pend = tkPendingLoad();

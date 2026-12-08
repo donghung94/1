@@ -166,6 +166,13 @@
             localStorage.setItem('userTier', 'guest');
             localStorage.setItem('isPremium', 'false');
             localStorage.setItem('premiumFood', 'false');
+            // Khách đã mua IAP trên máy này (biên lai Apple — premium.html ghi
+            // 'tk_device_premium', sửa 2026-12-08 theo Apple 5.1.1(v)).
+            try {
+                const devP = JSON.parse(localStorage.getItem('tk_device_premium') || '{}');
+                if (devP && devP.xd) localStorage.setItem('isPremium', 'true');
+                if (devP && devP.tp) { localStorage.setItem('premiumFood', 'true'); localStorage.setItem('userTier', 'premium'); }
+            } catch (e) {}
             // Khách MỚI (chưa chọn ngôn ngữ & ngành): đưa qua trang chọn ngành trước.
             // Đã chọn Xây dựng -> về trang chủ xây dựng.
             try {
@@ -279,8 +286,11 @@
                     const premiumFoodUntilMs = !data.premiumFoodUntil ? null
                         : (typeof data.premiumFoodUntil.toMillis === 'function' ? data.premiumFoodUntil.toMillis()
                         : (typeof data.premiumFoodUntil.seconds === 'number' ? data.premiumFoodUntil.seconds * 1000 : null));
-                    const premXd = (data.isPremium === true && (premiumUntilMs === null || premiumUntilMs > Date.now())) || isAdmin;
-                    const isPremium = (data.premiumFood === true && (premiumFoodUntilMs === null || premiumFoodUntilMs > Date.now())) || isAdmin;
+                    // Gộp quyền trên máy (biên lai Apple chưa claim — premium.html).
+                    let devXdH = false, devTpH = false;
+                    try { const devPH = JSON.parse(localStorage.getItem('tk_device_premium') || '{}'); devXdH = !!(devPH && devPH.xd); devTpH = !!(devPH && devPH.tp); } catch (e) {}
+                    const premXd = (data.isPremium === true && (premiumUntilMs === null || premiumUntilMs > Date.now())) || devXdH || isAdmin;
+                    const isPremium = (data.premiumFood === true && (premiumFoodUntilMs === null || premiumFoodUntilMs > Date.now())) || devTpH || isAdmin;
                     const userGroup = savedGroup || "1";
                     // Ghi tầng người dùng cho trang thi (exam.js): 'premium' | 'free' ('guest' ghi ở nhánh chưa đăng nhập)
                     localStorage.setItem('userTier', isPremium ? 'premium' : 'free');

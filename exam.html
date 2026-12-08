@@ -88,6 +88,15 @@
             localStorage.setItem('userTier', 'guest');
             localStorage.setItem('isPremium', 'false');
             localStorage.setItem('premiumFood', 'false');
+            // NGOẠI LỆ APPLE 5.1.1(v) (2026-12-08): khách đã MUA IAP trên máy
+            // này (premium.html ghi 'tk_device_premium' theo biên lai Apple)
+            // thì dùng Premium trên CHÍNH máy này dù chưa có tài khoản.
+            try {
+                const devP = JSON.parse(localStorage.getItem('tk_device_premium') || '{}');
+                if (devP && devP.xd) localStorage.setItem('isPremium', 'true');
+                if (devP && devP.tp) localStorage.setItem('premiumFood', 'true');
+                if (devP && devP[examIndustry()]) localStorage.setItem('userTier', 'premium');
+            } catch (e) {}
             window.__MINE_QUESTIONS__ = null;
             resolveProgressStore(guestProgressStore);
             const guestNameEl = document.getElementById('user-display-name');
@@ -116,9 +125,16 @@
                         : (typeof data.premiumFoodUntil.toMillis === 'function' ? data.premiumFoodUntil.toMillis()
                         : (typeof data.premiumFoodUntil.seconds === 'number' ? data.premiumFoodUntil.seconds * 1000 : null));
                     const premTp = data.premiumFood === true && (untilFoodMs === null || untilFoodMs > Date.now());
-                    const isPremium = isAdmin || (examIndustry() === 'tp' ? premTp : premXd);
-                    localStorage.setItem('isPremium', premXd || isAdmin);
-                    localStorage.setItem('premiumFood', premTp || isAdmin);
+                    // Gộp quyền TRÊN MÁY (biên lai Apple chưa / không claim được
+                    // vào tài khoản này — xem premium.html, sửa 2026-12-08).
+                    let devXd = false, devTp = false;
+                    try {
+                        const devP = JSON.parse(localStorage.getItem('tk_device_premium') || '{}');
+                        devXd = !!(devP && devP.xd); devTp = !!(devP && devP.tp);
+                    } catch (e) {}
+                    const isPremium = isAdmin || (examIndustry() === 'tp' ? (premTp || devTp) : (premXd || devXd));
+                    localStorage.setItem('isPremium', premXd || devXd || isAdmin);
+                    localStorage.setItem('premiumFood', premTp || devTp || isAdmin);
                     localStorage.setItem('userTier', isPremium ? 'premium' : 'free');
                     const currentDeviceId = localStorage.getItem('my_device_id');
                     const devices = data.devices || {};
@@ -181,9 +197,12 @@
                     // Đã đăng nhập nhưng chưa có hồ sơ Firestore: coi như tài khoản free
                     // (không premium) — vẫn cho làm bài, giới hạn 5 câu như free, không lỗi trang.
                     // Tiến trình tạm lưu trên máy theo uid (không tạo hồ sơ Firestore dở dang).
-                    localStorage.setItem('isPremium', 'false');
-                    localStorage.setItem('premiumFood', 'false');
-                    localStorage.setItem('userTier', 'free');
+                    // Vẫn tôn trọng quyền trên máy (biên lai Apple — premium.html).
+                    let devP3 = {};
+                    try { devP3 = JSON.parse(localStorage.getItem('tk_device_premium') || '{}') || {}; } catch (e) {}
+                    localStorage.setItem('isPremium', devP3.xd ? 'true' : 'false');
+                    localStorage.setItem('premiumFood', devP3.tp ? 'true' : 'false');
+                    localStorage.setItem('userTier', devP3[examIndustry()] ? 'premium' : 'free');
                     const lsKey = 'exam_progress_' + user.uid;
                     await loadMineQuestions(user);
                     resolveProgressStore({

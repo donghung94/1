@@ -131,6 +131,7 @@
         <p id="pm-premium-text" data-i18n="premium_already">⭐ Bạn đang dùng Premium rồi — toàn bộ đề thi đã mở cho tài khoản của bạn.</p>
         <div class="step-btns">
             <a class="step-btn" href="index.html" data-i18n="btn_home">🏠 Trang chủ</a>
+            <a class="ghost-btn" id="pm-premium-login" href="login.html" data-i18n="btn_login" style="display:none">Đăng nhập</a>
         </div>
     </div>
 
@@ -225,6 +226,13 @@
          ở một phía là mở khóa cả hai phía — không bao giờ lệch nhau.
        Trang này KHÔNG đọc localStorage 'userTier'/'isPremium' (đó chỉ là
        bản sao tạm do index/exam ghi từ hồ sơ); nguồn sự thật là hồ sơ.
+       NGOẠI LỆ DUY NHẤT — sửa 2026-12-08 theo lệnh App Review 5.1.1(v):
+       trong APP NATIVE, biên lai Apple trên máy ('tk_device_premium') tự nó
+       mở Premium TRÊN MÁY ĐÓ kể cả khi chưa có tài khoản (mua không được
+       phép bắt đăng ký); hồ sơ vẫn là nguồn sự thật cho ĐỒNG BỘ đa thiết
+       bị, và biên lai được claim vào tài khoản khi người dùng đăng nhập.
+       Chi tiết ở khối "BẢN APP: MUA PREMIUM BẰNG APPLE IAP" bên dưới.
+       Bản WEB không có ngoại lệ này.
        ===================================================================== */
     function tkPremiumUntilMs(data) {
         const v = data ? data.premiumUntil : null;
@@ -606,6 +614,8 @@
         tkPendingClear();
         const txt = document.getElementById('pm-premium-text');
         if (txt) txt.textContent = t(justActivated ? 'premium_success' : 'premium_already');
+        const lg = document.getElementById('pm-premium-login');
+        if (lg) lg.style.display = 'none';
         showSection('pm-premium');
     }
 
@@ -613,17 +623,82 @@
        Chỉ chạy trong app bọc Capacitor (StoreKit qua cordova-plugin-purchase;
        biến toàn cục window.CdvPurchase do plugin nạp trong webview native —
        bản web không có biến này và không bao giờ vào nhánh này).
-       Luồng: bấm Mua -> StoreKit hiện bảng thanh toán của Apple -> giao dịch
-       được duyệt (approved) -> gửi transactionId lên function
-       verifyApplePurchase (backend kiểm chứng qua App Store Server API rồi
-       ghi users/{uid}: isPremium=true, premiumUntil=null — đúng hợp đồng
-       Premium ở trên) -> transaction.finish() -> onSnapshot hồ sơ tự lật
-       trang sang trạng thái Premium. Nút Khôi phục gọi restorePurchases(),
-       giao dịch khôi phục cũng chạy qua cùng luồng kiểm chứng. */
-    const TK_IAP_PRODUCT_ID = 'com.donghung.tokuteikensetsu.premium.lifetime';
+
+       SỬA 2026-12-08 theo yêu cầu App Review (Guideline 5.1.1(v) + 2.1(b),
+       bản 1.0 build 18 bị từ chối): MUA KHÔNG CẦN ĐĂNG NHẬP / ĐĂNG KÝ.
+       - Giao dịch StoreKit được duyệt -> BIÊN LAI APPLE LÀ BẰNG CHỨNG MUA:
+         ghi nhận quyền sở hữu TRÊN MÁY NÀY (localStorage 'tk_device_premium'
+         theo ngành) + transaction.finish() NGAY — backend không bao giờ
+         được chặn hay làm hỏng một giao dịch Apple đã thu tiền (đó là lỗi
+         2.1(b): reviewer mua xong app báo lỗi vì transaction bị tài khoản
+         test khác claim trước).
+       - Gắn biên lai vào TÀI KHOẢN là bước ĐỒNG BỘ tùy chọn: nếu đang đăng
+         nhập (hoặc khi đăng nhập sau này) thì gửi transactionId lên
+         verifyApplePurchase để claim vào users/{uid} (cơ chế tk_iap_txns:
+         1 transaction = đúng 1 tài khoản) — từ đó Premium đồng bộ mọi thiết
+         bị. Transaction đã bị tài khoản khác claim -> máy này VẪN giữ
+         Premium (Apple ID sở hữu sản phẩm), chỉ không đồng bộ sang tài
+         khoản đó; TUYỆT ĐỐI không báo lỗi mua hàng trong trường hợp này.
+       - Hợp đồng Premium ở trên (hồ sơ users/{uid} là nguồn sự thật cho
+         việc ĐỒNG BỘ đa thiết bị) giữ nguyên; 'tk_device_premium' chỉ là
+         lớp sở hữu trên máy của chính Apple ID đã trả tiền. Bản WEB
+         (VietQR) không đổi: đơn hàng vẫn gắn tài khoản như cũ. */
+    const TK_IAP_PRODUCT_XD = 'com.donghung.tokuteikensetsu.premium.lifetime';
+    const TK_IAP_PRODUCT_FOOD = 'com.donghung.tokuteikensetsu.premium.food.lifetime';
+    const TK_IAP_PRODUCT_ID = TK_INDUSTRY === 'tp' ? TK_IAP_PRODUCT_FOOD : TK_IAP_PRODUCT_XD;
     let iapStore = null;      // CdvPurchase.store sau khi khởi tạo
     let iapProduct = null;    // sản phẩm đã tải từ App Store
-    let iapVerifying = false;
+
+    /* ===== Quyền Premium TRÊN MÁY (theo Apple ID) + hàng chờ claim ===== */
+    function devicePremiumMap() {
+        try { const m = JSON.parse(localStorage.getItem('tk_device_premium') || '{}'); return (m && typeof m === 'object') ? m : {}; }
+        catch (e) { return {}; }
+    }
+    function deviceOwns(ind) { return !!devicePremiumMap()[ind]; }
+    function recordDevicePurchase(productId, txnId) {
+        const ind = productId === TK_IAP_PRODUCT_FOOD ? 'tp' : 'xd';
+        try {
+            const m = devicePremiumMap();
+            m[ind] = String(txnId || 'owned');
+            localStorage.setItem('tk_device_premium', JSON.stringify(m));
+        } catch (e) {}
+        return ind;
+    }
+    function claimsLoad() {
+        try { const a = JSON.parse(localStorage.getItem('tk_pending_iap_claims') || '[]'); return Array.isArray(a) ? a : []; }
+        catch (e) { return []; }
+    }
+    function claimsSave(a) { try { localStorage.setItem('tk_pending_iap_claims', JSON.stringify(a)); } catch (e) {} }
+    function queueClaim(txnId, productId) {
+        if (!txnId) return;
+        const a = claimsLoad();
+        if (!a.some(c => c.txn === String(txnId))) { a.push({ txn: String(txnId), product: productId, tries: 0 }); claimsSave(a); }
+    }
+    function removeClaim(txn) { claimsSave(claimsLoad().filter(c => c.txn !== txn)); }
+    function bumpClaim(txn) {
+        const a = claimsLoad();
+        const c = a.find(x => x.txn === txn);
+        if (c) { c.tries = (c.tries || 0) + 1; claimsSave(a.filter(x => (x.tries || 0) < 6)); }
+    }
+    let claimingNow = false;
+    /* Gắn các biên lai đang chờ vào tài khoản ĐANG đăng nhập. Chạy nền,
+       im lặng: ok (claim mới / phát lại của chính chủ) hoặc wrongAccount
+       (đã gắn tài khoản khác) đều gỡ khỏi hàng chờ; lỗi tạm thời thì để
+       lần đăng nhập / mở trang sau thử lại (tối đa 6 lần). */
+    async function processClaims() {
+        if (!currentUser || claimingNow) return;
+        if (!claimsLoad().length) return;
+        claimingNow = true;
+        try {
+            for (const c of claimsLoad().slice()) {
+                try {
+                    const d = await iapVerifyWithBackend(c.txn);
+                    if (d && (d.ok || d.wrongAccount)) removeClaim(c.txn);
+                    else bumpClaim(c.txn);
+                } catch (e) { bumpClaim(c.txn); }
+            }
+        } finally { claimingNow = false; }
+    }
 
     function iapMsg(text, isErr) {
         const m = document.getElementById('pm-iap-msg');
@@ -644,11 +719,12 @@
         } catch (e) { return -1; }
     }
 
-    /* Gửi transactionId lên backend kiểm chứng; true = Premium đã được ghi. */
-    async function iapVerifyWithBackend(transaction) {
+    /* Gửi transactionId lên backend kiểm chứng + claim vào tài khoản đang
+       đăng nhập; trả res.data ({ok} | {ok:false, wrongAccount:true} | ...). */
+    async function iapVerifyWithBackend(txnId) {
         const verify = httpsCallable(getFunctions(undefined, 'asia-northeast1'), 'verifyApplePurchase');
-        const res = await verify({ transactionId: String((transaction && transaction.transactionId) || ''), industry: TK_INDUSTRY });
-        return !!(res && res.data && res.data.ok);
+        const res = await verify({ transactionId: String(txnId || '') });
+        return (res && res.data) || {};
     }
 
     function iapShowPrice(product) {
@@ -668,33 +744,29 @@
         const store = CDV.store;
         iapStore = store;
         try { store.verbosity = CDV.LogLevel.WARNING; } catch (e) {}
-        store.register([{ id: TK_IAP_PRODUCT_ID, type: CDV.ProductType.NON_CONSUMABLE, platform: CDV.Platform.APPLE_APPSTORE }]);
+        // Đăng ký CẢ HAI sản phẩm: giao dịch khôi phục / phát lại của ngành
+        // kia cũng được ghi nhận quyền trên máy khi mở trang này.
+        store.register([
+            { id: TK_IAP_PRODUCT_XD, type: CDV.ProductType.NON_CONSUMABLE, platform: CDV.Platform.APPLE_APPSTORE },
+            { id: TK_IAP_PRODUCT_FOOD, type: CDV.ProductType.NON_CONSUMABLE, platform: CDV.Platform.APPLE_APPSTORE }
+        ]);
         store.when()
             .productUpdated((product) => {
                 if (product && product.id === TK_IAP_PRODUCT_ID) iapShowPrice(product);
             })
             .approved(async (transaction) => {
-                const owns = (transaction.products || []).some(p => p.id === TK_IAP_PRODUCT_ID);
-                if (!owns) { try { transaction.finish(); } catch (e) {} return; }
-                if (iapVerifying) return;
-                iapVerifying = true;
-                iapSetBusy(true);
-                iapMsg(t('premium_iap_processing'), false);
-                try {
-                    const ok = await iapVerifyWithBackend(transaction);
-                    if (ok) {
-                        try { transaction.finish(); } catch (e) {}
-                        iapMsg('', false);
-                        // onSnapshot hồ sơ users/{uid} sẽ tự lật sang pm-premium.
-                    } else {
-                        iapMsg(t('premium_iap_err'), true);
-                    }
-                } catch (err) {
-                    iapMsg(t('premium_iap_err'), true);
-                } finally {
-                    iapVerifying = false;
-                    iapSetBusy(false);
-                }
+                const ids = (transaction.products || []).map(p => p.id);
+                const hits = [TK_IAP_PRODUCT_XD, TK_IAP_PRODUCT_FOOD].filter(id => ids.indexOf(id) >= 0);
+                if (!hits.length) { try { transaction.finish(); } catch (e) {} return; }
+                // Apple ĐÃ thu tiền: ghi quyền trên máy + finish NGAY, không
+                // chờ backend — không còn đường nào tới lỗi mua hàng 2.1(b).
+                hits.forEach(pid => recordDevicePurchase(pid, transaction.transactionId));
+                try { transaction.finish(); } catch (e) {}
+                queueClaim(transaction.transactionId, hits[0]);
+                iapMsg('', false);
+                iapSetBusy(false);
+                refreshNativeState();
+                processClaims(); // đang đăng nhập thì claim luôn; khách thì để dành khi đăng nhập
             });
         store.error((err) => {
             if (err && err.code === iapCancelCode()) { iapMsg('', false); return; }
@@ -716,8 +788,8 @@
     }
 
     async function iapBuy() {
-        if (!currentUser) { showSection('pm-login'); return; }
-        if (isPremiumNow()) { renderPremium(false); return; }
+        // KHÔNG cổng đăng nhập (Apple 5.1.1(v)): khách mua ngay bằng Apple ID.
+        if (isPremiumNow() || deviceOwns(TK_INDUSTRY)) { refreshNativeState(); return; }
         iapInitStore();
         if (!iapStore) return;
         iapMsg('', false);
@@ -732,19 +804,38 @@
     }
 
     async function iapRestore() {
-        if (!currentUser) { showSection('pm-login'); return; }
+        // Khôi phục cũng không cần đăng nhập: quyền theo Apple ID trên máy.
         iapInitStore();
         if (!iapStore) return;
         iapMsg(t('premium_iap_processing'), false);
         try {
             await iapStore.restorePurchases();
-            // Có giao dịch -> luồng approved xử lý, hồ sơ tự lật Premium.
-            // Không có gì: StoreKit không báo lỗi riêng — sau một nhịp, hồ sơ
-            // vẫn chưa Premium thì báo không tìm thấy giao dịch.
+            // Có giao dịch -> luồng approved ghi quyền trên máy + claim.
+            // Không có gì: StoreKit không báo lỗi riêng — sau một nhịp mà
+            // vẫn chưa có quyền ở đâu cả thì báo không tìm thấy giao dịch.
             setTimeout(() => {
-                if (!isPremiumNow() && !iapVerifying) iapMsg(t('premium_restore_none'), true);
+                if (!isPremiumNow() && !deviceOwns(TK_INDUSTRY)) iapMsg(t('premium_restore_none'), true);
             }, 3000);
         } catch (e) { iapMsg(t('premium_iap_err'), true); }
+    }
+
+    /* Trạng thái trang native: Premium tài khoản (hồ sơ) > Premium trên máy
+       (biên lai Apple) > cửa hàng. Khách chưa đăng nhập vào thẳng cửa hàng. */
+    function refreshNativeState() {
+        if (isPremiumNow()) { renderPremium(false); return; }
+        if (deviceOwns(TK_INDUSTRY)) { renderDevicePremium(); return; }
+        const desc = document.querySelector('#pm-native .pkg-desc');
+        if (desc) desc.textContent = t('premium_pkg_desc_app');
+        showSection('pm-native');
+        iapInitStore();
+    }
+    function renderDevicePremium() {
+        tkPendingClear();
+        const txt = document.getElementById('pm-premium-text');
+        if (txt) txt.textContent = t('premium_device_active');
+        const lg = document.getElementById('pm-premium-login');
+        if (lg) lg.style.display = currentUser ? 'none' : '';
+        showSection('pm-premium');
     }
 
     function initNativeShop() {
@@ -752,16 +843,22 @@
         document.getElementById('pm-iap-restore').addEventListener('click', iapRestore);
         onAuthStateChanged(auth, (user) => {
             currentUser = user || null;
-            if (!user) { showSection('pm-login'); return; }
+            if (!user) {
+                // KHÁCH: vào thẳng cửa hàng / trạng thái Premium trên máy —
+                // KHÔNG còn màn hình ép đăng nhập (Apple 5.1.1(v)).
+                currentProfile = null;
+                refreshNativeState();
+                return;
+            }
             showSection('pm-loading');
-            // Giống bản web: Premium đọc realtime từ hồ sơ — backend ghi
-            // isPremium (qua IAP hoặc VietQR web) là trang này tự lật.
+            processClaims(); // gắn biên lai đã mua (khi còn là khách) vào tài khoản này
+            // Premium tài khoản đọc realtime từ hồ sơ — backend ghi isPremium
+            // (qua IAP hoặc VietQR web) là trang này tự lật.
             onSnapshot(doc(db, 'users', user.uid), (snap) => {
+                if (!currentUser || currentUser.uid !== user.uid) return;
                 currentProfile = snap.exists() ? snap.data() : null;
-                if (isPremiumNow()) { renderPremium(false); return; }
-                showSection('pm-native');
-                iapInitStore();
-            }, () => { showSection('pm-native'); iapInitStore(); });
+                refreshNativeState();
+            }, () => { refreshNativeState(); });
         });
     }
 

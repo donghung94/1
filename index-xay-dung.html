@@ -166,6 +166,13 @@
             localStorage.setItem('userTier', 'guest');
             localStorage.setItem('isPremium', 'false');
             localStorage.setItem('premiumFood', 'false');
+            // Khách đã mua IAP trên máy này (biên lai Apple — premium.html ghi
+            // 'tk_device_premium', sửa 2026-12-08 theo Apple 5.1.1(v)).
+            try {
+                const devP = JSON.parse(localStorage.getItem('tk_device_premium') || '{}');
+                if (devP && devP.xd) { localStorage.setItem('isPremium', 'true'); localStorage.setItem('userTier', 'premium'); }
+                if (devP && devP.tp) localStorage.setItem('premiumFood', 'true');
+            } catch (e) {}
             // Khách MỚI (chưa chọn ngôn ngữ & ngành): đưa qua trang chọn ngành trước,
             // đúng như học viên mới đăng nhập. Đã chọn Thực phẩm -> trang chủ thực phẩm.
             try {
@@ -282,7 +289,10 @@
                     const premiumUntilMs = !data.premiumUntil ? null
                         : (typeof data.premiumUntil.toMillis === 'function' ? data.premiumUntil.toMillis()
                         : (typeof data.premiumUntil.seconds === 'number' ? data.premiumUntil.seconds * 1000 : null));
-                    const isPremium = (data.isPremium === true && (premiumUntilMs === null || premiumUntilMs > Date.now())) || isAdmin;
+                    // Gộp quyền trên máy (biên lai Apple chưa claim — premium.html).
+                    let devXdH = false, devTpH = false;
+                    try { const devPH = JSON.parse(localStorage.getItem('tk_device_premium') || '{}'); devXdH = !!(devPH && devPH.xd); devTpH = !!(devPH && devPH.tp); } catch (e) {}
+                    const isPremium = (data.isPremium === true && (premiumUntilMs === null || premiumUntilMs > Date.now())) || devXdH || isAdmin;
                     const userGroup = savedGroup || "1";
                     // Ghi tầng người dùng cho trang thi (exam.js): 'premium' | 'free' ('guest' ghi ở nhánh chưa đăng nhập)
                     localStorage.setItem('userTier', isPremium ? 'premium' : 'free');
@@ -290,7 +300,7 @@
                     const premiumFoodUntilMs = !data.premiumFoodUntil ? null
                         : (typeof data.premiumFoodUntil.toMillis === 'function' ? data.premiumFoodUntil.toMillis()
                         : (typeof data.premiumFoodUntil.seconds === 'number' ? data.premiumFoodUntil.seconds * 1000 : null));
-                    localStorage.setItem('premiumFood', String((data.premiumFood === true && (premiumFoodUntilMs === null || premiumFoodUntilMs > Date.now())) || isAdmin));
+                    localStorage.setItem('premiumFood', String((data.premiumFood === true && (premiumFoodUntilMs === null || premiumFoodUntilMs > Date.now())) || devTpH || isAdmin));
 
                     // 3. Điều khiển hiển thị Bảng thông báo ưu đãi
                     const promoSection = document.getElementById('promo-section');

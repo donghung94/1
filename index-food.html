@@ -83,7 +83,7 @@
         if (rawProgress && typeof rawProgress === 'object' &&
             rawProgress.wrong && typeof rawProgress.wrong === 'object') {
             Object.keys(rawProgress.wrong).forEach(k => {
-                if (k.indexOf('practice_food_') !== 0) return; // Sổ tách theo ngành: trang này chỉ tính câu sai Thực phẩm
+                if (k.indexOf('practice_food_') !== 0 && k !== 'set_mine') return; // Sổ tách theo ngành: trang này chỉ tính câu sai Thực phẩm + Bộ câu của tôi (không thuộc ngành nào)
                 const bucket = rawProgress.wrong[k];
                 if (bucket && typeof bucket === 'object') n += Object.keys(bucket).length;
             });
@@ -529,6 +529,10 @@
        localStorage của máy, học viên tính từ hồ sơ Firestore của mình.
        Bấm vào -> buổi ôn exam.html?wrong=1: đúng thì ra khỏi sổ, sai thì ở lại. -->
   <a href="exam.html?wrong=1&ind=tp" class="deck-btn"><span data-i18n="deck_btn">📕 Sổ câu sai</span><span id="deck-count"></span><span class="deck-chevron" aria-hidden="true">›</span></a>
+
+  <!-- 📝 Nút BỘ CÂU CỦA TÔI: trang quản lý câu học viên tự thêm (my-questions.html)
+       — thêm câu riêng, luyện tập như đề thường, sai thì vào Sổ câu sai. -->
+  <a href="my-questions.html" class="deck-btn"><span data-i18n="mine_btn">📝 Bộ câu của tôi</span><span class="deck-chevron" aria-hidden="true">›</span></a>
 
   <!-- 💬 Nút CHAT NỔI: mặc định trỏ trang đăng nhập (cho khách); module xác thực
        bên dưới sẽ đổi sang chat.html khi đã đăng nhập + hiện số tin chưa đọc -->

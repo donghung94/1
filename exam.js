@@ -33,6 +33,7 @@
   // (link cũ) thì giữ hành vi cũ: gộp tất cả.
   const DECK_IND = params.get("ind") === "tp" ? "tp" : (params.get("ind") === "xd" ? "xd" : null);
   function deckKeyInIndustry(sk) {
+    if (sk === 'set_mine') return true; // Bộ câu của tôi: không thuộc ngành nào — ôn ở cả hai trang
     if (!DECK_IND) return true;
     const isFood = sk.indexOf("practice_food_") === 0;
     return DECK_IND === "tp" ? isFood : !isFood;
@@ -46,6 +47,15 @@
   let normalizedPracticeId = practiceId;
   if (practiceId && (practiceId.startsWith("g1_") || practiceId.startsWith("g2_"))) {
     normalizedPracticeId = practiceId;
+  }
+
+  // ===== BỘ CÂU CỦA TÔI: câu học viên tự thêm, exam.html nạp từ Firestore
+  // (users/{uid}/myQuestions) vào window.__MINE_QUESTIONS__ trước khi nạp
+  // exam.js. Đăng ký thành bộ "mine" trong QUESTION_SETS để dùng chung mọi
+  // luồng: làm bài (?set=mine), lưu tiến trình (set_mine) và Sổ câu sai
+  // (resolveDeckItems tra bank theo khóa set_mine -> QUESTION_SETS['mine']).
+  if (window.QUESTION_SETS && Array.isArray(window.__MINE_QUESTIONS__)) {
+    window.QUESTION_SETS['mine'] = { questions: window.__MINE_QUESTIONS__ };
   }
 
   // ================== LẤY DỮ LIỆU ==================
@@ -111,7 +121,9 @@
   // Riêng SỔ CÂU SAI thì KHÔNG áp trần FREE_LIMIT: sổ chỉ chứa các câu người dùng
   // đã thực sự làm (với guest/free là trong 5 câu đầu của mỗi đề) nên ôn lại
   // không hề rò rỉ đáp án của câu chưa từng làm.
-  const isCappedUser = isFreeUser && !IS_DECK;
+  // Bộ câu của tôi (?set=mine) cũng KHÔNG áp trần: đó là câu học viên tự thêm
+  // của chính họ, không phải nội dung ngân hàng.
+  const isCappedUser = isFreeUser && !IS_DECK && setId !== 'mine';
 
   function showUpgradeModal() {
     const modal = document.getElementById('premium-modal');
@@ -575,9 +587,15 @@
   function render() {
     if (!questions.length) {
       // Buổi ôn sổ mà sổ trống (hoặc chưa nạp xong tiến trình): hiện thông báo riêng.
-      quizEl.innerHTML = IS_DECK
-        ? "<p style='text-align:center;font-size:16px;line-height:1.7;'>" + t("deck_empty") + "</p>"
-        : "<p>" + t("no_data") + "</p>";
+      // Bộ câu của tôi trống: phân biệt khách (cần đăng nhập) với học viên chưa thêm câu.
+      if (IS_DECK) {
+        quizEl.innerHTML = "<p style='text-align:center;font-size:16px;line-height:1.7;'>" + t("deck_empty") + "</p>";
+      } else if (setId === 'mine') {
+        quizEl.innerHTML = "<p style='text-align:center;font-size:16px;line-height:1.7;'>"
+          + (Array.isArray(window.__MINE_QUESTIONS__) ? t("mine_empty") : t("mine_login_needed")) + "</p>";
+      } else {
+        quizEl.innerHTML = "<p>" + t("no_data") + "</p>";
+      }
       return;
     }
 

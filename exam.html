@@ -17,7 +17,7 @@
 <script type="module">
     import { auth, db } from "./firebase.js";
     import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-    import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+    import { doc, getDoc, setDoc, collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
     // ===== Cầu nối LƯU TIẾN TRÌNH cho exam.js (script thường, chạy trước module này) =====
     // exam.js tự tạo window.__progressStore + window.__resolveProgressStore và chờ;
@@ -61,6 +61,26 @@
         save: async (obj) => { try { localStorage.setItem('exam_progress_guest', JSON.stringify(obj)); } catch (e) {} }
     };
 
+    // ===== BỘ CÂU CỦA TÔI: nạp câu học viên tự thêm (users/{uid}/myQuestions)
+    // vào window.__MINE_QUESTIONS__ TRƯỚC khi exam.js chạy (exam.js đăng ký
+    // thành bộ "mine"). Khách: để null — exam.js hiện lời mời đăng nhập.
+    // Lỗi đọc (mạng/quyền): coi như bộ trống, không chặn buổi thi chính.
+    async function loadMineQuestions(user) {
+        window.__MINE_QUESTIONS__ = null;
+        if (!user) return;
+        try {
+            const snap = await getDocs(query(collection(db, "users", user.uid, "myQuestions"), orderBy("createdAt", "asc")));
+            const arr = [];
+            snap.forEach(d => {
+                const x = d.data() || {};
+                if (x.q && Array.isArray(x.options) && x.options.length === 4) {
+                    arr.push({ id: d.id, q: x.q, options: x.options, answer: x.answer, explain: x.note || "" });
+                }
+            });
+            window.__MINE_QUESTIONS__ = arr;
+        } catch (e) { window.__MINE_QUESTIONS__ = []; }
+    }
+
     onAuthStateChanged(auth, async (user) => {
         if (!user) {
             // KHÁCH (chưa đăng nhập): cho vào làm bài với tầng 'guest' — KHÔNG đá về login nữa.
@@ -68,6 +88,7 @@
             localStorage.setItem('userTier', 'guest');
             localStorage.setItem('isPremium', 'false');
             localStorage.setItem('premiumFood', 'false');
+            window.__MINE_QUESTIONS__ = null;
             resolveProgressStore(guestProgressStore);
             const guestNameEl = document.getElementById('user-display-name');
             if (guestNameEl) guestNameEl.innerText = t("guest_name");
@@ -141,6 +162,7 @@
 
                     // Kho tiến trình trên Firestore của chính học viên này
                     const savedProgress = data.exam_progress || null;
+                    await loadMineQuestions(user);
                     resolveProgressStore({
                         load: async () => savedProgress,
                         save: async (obj) => { await setDoc(doc(db, "users", user.uid), { exam_progress: obj }, { merge: true }); }
@@ -163,6 +185,7 @@
                     localStorage.setItem('premiumFood', 'false');
                     localStorage.setItem('userTier', 'free');
                     const lsKey = 'exam_progress_' + user.uid;
+                    await loadMineQuestions(user);
                     resolveProgressStore({
                         load: async () => { try { return JSON.parse(localStorage.getItem(lsKey) || 'null'); } catch (e) { return null; } },
                         save: async (obj) => { try { localStorage.setItem(lsKey, JSON.stringify(obj)); } catch (e) {} }

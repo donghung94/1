@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title data-i18n-title="mine_title">📝 Bộ câu của tôi - Tokutei Gino</title>
+    <link rel="icon" href="icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="i18n.js"></script>
+    <style>
+        :root{
+            --bg:#F4F4F1; --card:#FFFFFF; --line:#E7E7E0;
+            --ink:#191919; --ink-2:#5A5A55; --ink-3:#8B8B84;
+            --red:#C8102E; --red-dark:#A50D26;
+            --bronze:#C9A24B; --cream:#FFF9EE; --cream-2:#FDEFD2;
+            --ok:#1E7B34;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: "Be Vietnam Pro","Noto Sans JP",sans-serif; background: var(--bg); margin: 0; padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(84px + env(safe-area-inset-bottom, 0px)); color: var(--ink); }
+        .container { max-width: 640px; margin: auto; }
+        .g-head { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; }
+        .back-link { display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border-radius: 999px; background: var(--card); border: 1.5px solid var(--bronze); color: var(--red); font-weight: 700; font-size: 13px; text-decoration: none; white-space: nowrap; }
+        .g-title { font-size: 21px; font-weight: 800; margin: 0; }
+        .step { background: var(--card); border: 1.5px solid var(--bronze); border-radius: 18px; padding: 18px 16px; box-shadow: 0 3px 10px rgba(20,16,10,.06); margin-bottom: 14px; }
+        .step h2 { margin: 0 0 12px; font-size: 16.5px; font-weight: 800; color: var(--red-dark); }
+        .mine-sub { font-size: 14px; line-height: 1.6; color: var(--ink-2); margin: 0 0 10px; }
+        .mine-count { font-size: 14.5px; font-weight: 700; margin: 0 0 12px; }
+        .acct-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 14px;border-radius:12px;background:#fff;color:#191919;font-weight:700;font-size:14.5px;border:1.5px solid #E7E7E0;cursor:pointer;font-family:inherit;width:100%;text-decoration:none}
+        .acct-btn:active{transform:translateY(1px)}
+        .acct-btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+        .acct-btn.disabled{opacity:.45;pointer-events:none}
+        .acct-btn[disabled]{opacity:.6;cursor:wait}
+        .acct-msg{margin:10px 0 0;font-size:13.5px;line-height:1.55}
+        .acct-msg.err{color:#A50D26;font-weight:700}
+        .acct-msg.ok{color:var(--ok);font-weight:700}
+        .f-label { display:block; font-size: 13.5px; font-weight: 800; color: var(--ink-2); margin: 14px 0 6px; }
+        .f-label:first-of-type { margin-top: 0; }
+        textarea.f-in, input.f-in { width: 100%; border: 1.5px solid var(--line); border-radius: 12px; padding: 11px 12px; font-family: inherit; font-size: 15px; line-height: 1.55; background: #FFFDF7; color: var(--ink); }
+        textarea.f-in:focus, input.f-in:focus { outline: none; border-color: var(--bronze); }
+        .opt-row { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; }
+        .opt-row input[type="radio"] { width: 20px; height: 20px; accent-color: var(--red); flex: none; margin: 0; }
+        .opt-row .f-in { flex: 1; }
+        .f-row { display: flex; gap: 10px; margin-top: 14px; }
+        .f-row .acct-btn { flex: 1; }
+        .mq-item { background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 14px 14px 12px; margin-bottom: 10px; }
+        .mq-q { font-weight: 700; font-size: 15px; line-height: 1.75; white-space: pre-wrap; margin-bottom: 8px; }
+        .mq-opts { display: grid; gap: 5px; margin: 0 0 8px; }
+        .mq-opt { font-size: 14px; line-height: 1.55; padding: 7px 10px; border-radius: 9px; background: #FAFAF6; border: 1px solid var(--line); }
+        .mq-opt.correct { background: #EAF6EC; border-color: var(--ok); color: var(--ok); font-weight: 700; }
+        .mq-note { font-size: 13.5px; line-height: 1.6; color: var(--ink-2); background: var(--cream); border-radius: 9px; padding: 8px 10px; margin-bottom: 8px; white-space: pre-wrap; }
+        .mq-actions { display: flex; gap: 8px; }
+        .mq-actions button { flex: 1; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; font-family: inherit; font-weight: 700; font-size: 13.5px; cursor: pointer; color: var(--ink); }
+        .mq-actions button:active { transform: translateY(1px); }
+        .mq-actions button.del { color: var(--red); border-color: var(--red); }
+        .mq-actions button.del.armed { background: var(--red); color: #fff; }
+        .tk-bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 950; display: flex; background: rgba(255,255,255,.97); border-top: 1.5px solid var(--bronze); padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -4px 16px rgba(20,16,10,.08); }
+        .tbn-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px; border-radius: 12px; text-decoration: none; color: var(--ink-2); font-size: 11.5px; font-weight: 700; }
+        .tbn-item .tbn-ico { font-size: 21px; line-height: 1.15; }
+        .tbn-item:active { transform: translateY(1px); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="g-head">
+        <a class="back-link" href="index.html" data-i18n="btn_home">🏠 Trang chủ</a>
+        <h1 class="g-title" data-i18n="mine_title">📝 Bộ câu của tôi</h1>
+    </div>
+
+    <div id="mine-loading" style="text-align:center;padding:34px 10px;font-weight:700;color:var(--red);" data-i18n="mine_loading">⏳ Đang tải…</div>
+
+    <!-- Chưa đăng nhập -->
+    <div id="mine-guest" class="step" style="display:none">
+        <p class="mine-sub" data-i18n="mine_login_prompt">🔒 Đăng nhập để dùng Bộ câu của tôi — các câu bạn thêm sẽ lưu theo tài khoản và đồng bộ trên mọi thiết bị.</p>
+        <a class="acct-btn primary" href="login.html" data-i18n="mine_login_btn">Đăng nhập</a>
+    </div>
+
+    <!-- Đã đăng nhập -->
+    <div id="mine-main" style="display:none">
+        <div class="step">
+            <p class="mine-sub" data-i18n="mine_sub">Tự thêm câu hỏi của riêng bạn để ôn luyện. Chỉ mình bạn thấy các câu này.</p>
+            <p class="mine-count" id="mine-count"></p>
+            <a id="mine-practice" class="acct-btn primary" href="exam.html?set=mine" data-i18n="mine_practice_btn">▶ Luyện tập bộ câu của tôi</a>
+        </div>
+
+        <div class="step">
+            <h2 id="mine-form-title" data-i18n="mine_add_title">➕ Thêm câu hỏi</h2>
+            <label class="f-label" for="f-q" data-i18n="mine_q_label">Câu hỏi</label>
+            <textarea id="f-q" class="f-in" rows="3"></textarea>
+            <span class="f-label" data-i18n="mine_correct_label">Đáp án đúng</span>
+            <div id="f-opts"></div>
+            <label class="f-label" for="f-note" data-i18n="mine_note_label">Ghi chú / giải thích (không bắt buộc)</label>
+            <textarea id="f-note" class="f-in" rows="2"></textarea>
+            <p id="f-err" class="acct-msg err" style="display:none"></p>
+            <p id="f-ok" class="acct-msg ok" style="display:none"></p>
+            <div class="f-row">
+                <button type="button" id="f-cancel" class="acct-btn" style="display:none" data-i18n="mine_cancel_btn">Hủy</button>
+                <button type="button" id="f-save" class="acct-btn primary" data-i18n="mine_save_btn">💾 Lưu câu hỏi</button>
+            </div>
+        </div>
+
+        <div id="mine-list"></div>
+        <p id="mine-empty" class="mine-sub" style="display:none;text-align:center" data-i18n="mine_empty_list">Chưa có câu nào. Thêm câu đầu tiên của bạn ở trên nhé!</p>
+    </div>
+</div>
+
+<nav class="tk-bottom-nav">
+    <a href="premium.html" class="tbn-item"><span class="tbn-ico">⭐</span><span data-i18n="nav_upgrade">Nâng cấp</span></a>
+    <a href="index.html" class="tbn-item"><span class="tbn-ico">🏠</span><span data-i18n="nav_home">Trang chủ</span></a>
+    <a href="settings.html" class="tbn-item"><span class="tbn-ico">⚙️</span><span data-i18n="nav_settings">Cài đặt</span></a>
+</nav>
+
+<script type="module">
+    import { auth, db } from "./firebase.js";
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+    import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+    const t = (k, v) => (window.I18N && window.I18N.t) ? window.I18N.t(k, v) : k;
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    // Furigana giống exam.js: 漢字（かな）-> ruby
+    const furi = (s) => esc(s).replace(/([一-龯々〆ヶ]+)\s*[（(]([^）)]+)[）)]/g, (m, k, kana) => `<ruby>${k}<rt>${kana}</rt></ruby>`);
+
+    let uid = null;
+    let items = [];
+    let editingId = null;
+
+    // Dựng 4 hàng đáp án trong form (radio chọn đáp án đúng + ô nhập)
+    (function buildFormOpts() {
+        const wrap = $("f-opts");
+        let html = "";
+        for (let i = 0; i < 4; i++) {
+            html += `<div class="opt-row"><input type="radio" name="f-correct" value="${i}"${i === 0 ? " checked" : ""}><input type="text" class="f-in" id="f-opt-${i}" placeholder="${esc(t("mine_opt_ph", { n: i + 1 }))}"></div>`;
+        }
+        wrap.innerHTML = html;
+        $("f-q").placeholder = t("mine_q_ph");
+        $("f-note").placeholder = t("mine_note_ph");
+    })();
+
+    function colRef() { return collection(db, "users", uid, "myQuestions"); }
+
+    async function loadItems() {
+        const snap = await getDocs(query(colRef(), orderBy("createdAt", "asc")));
+        items = [];
+        snap.forEach(d => { const x = d.data() || {}; items.push({ id: d.id, q: x.q || "", options: Array.isArray(x.options) ? x.options : [], answer: x.answer, note: x.note || "" }); });
+        render();
+    }
+
+    function render() {
+        $("mine-count").textContent = t("mine_count", { n: items.length });
+        $("mine-practice").classList.toggle("disabled", items.length === 0);
+        $("mine-empty").style.display = items.length === 0 ? "block" : "none";
+        $("mine-list").innerHTML = items.map((it, idx) => `
+            <div class="mq-item">
+                <div class="mq-q">${idx + 1}. ${furi(it.q)}</div>
+                <div class="mq-opts">${it.options.map((o, i) => `<div class="mq-opt${i === it.answer ? " correct" : ""}">${i + 1}. ${esc(o)}${i === it.answer ? " ✓" : ""}</div>`).join("")}</div>
+                ${it.note ? `<div class="mq-note">${esc(it.note)}</div>` : ""}
+                <div class="mq-actions">
+                    <button type="button" data-edit="${it.id}">${esc(t("mine_edit_btn"))}</button>
+                    <button type="button" class="del" data-del="${it.id}">${esc(t("mine_delete_btn"))}</button>
+                </div>
+            </div>`).join("");
+        $("mine-list").querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => startEdit(b.getAttribute("data-edit"))));
+        $("mine-list").querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => onDelete(b)));
+    }
+
+    function resetForm() {
+        editingId = null;
+        $("f-q").value = "";
+        for (let i = 0; i < 4; i++) $("f-opt-" + i).value = "";
+        document.querySelector('input[name="f-correct"][value="0"]').checked = true;
+        $("f-note").value = "";
+        $("f-err").style.display = "none";
+        $("mine-form-title").textContent = t("mine_add_title");
+        $("f-cancel").style.display = "none";
+    }
+
+    function startEdit(id) {
+        const it = items.find(x => x.id === id);
+        if (!it) return;
+        editingId = id;
+        $("f-q").value = it.q;
+        for (let i = 0; i < 4; i++) $("f-opt-" + i).value = it.options[i] || "";
+        const radio = document.querySelector(`input[name="f-correct"][value="${it.answer}"]`);
+        if (radio) radio.checked = true;
+        $("f-note").value = it.note || "";
+        $("f-err").style.display = "none";
+        $("mine-form-title").textContent = t("mine_edit_title");
+        $("f-cancel").style.display = "";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Xóa: bấm lần 1 -> nút chuyển trạng thái xác nhận, bấm lần 2 mới xóa thật
+    let armedBtn = null, armedTimer = null;
+    function onDelete(btn) {
+        if (armedBtn !== btn) {
+            if (armedBtn) { armedBtn.classList.remove("armed"); armedBtn.textContent = t("mine_delete_btn"); }
+            armedBtn = btn;
+            btn.classList.add("armed");
+            btn.textContent = t("mine_delete_confirm");
+            clearTimeout(armedTimer);
+            armedTimer = setTimeout(() => { if (armedBtn) { armedBtn.classList.remove("armed"); armedBtn.textContent = t("mine_delete_btn"); armedBtn = null; } }, 3500);
+            return;
+        }
+        clearTimeout(armedTimer);
+        armedBtn = null;
+        const id = btn.getAttribute("data-del");
+        btn.disabled = true;
+        deleteDoc(doc(db, "users", uid, "myQuestions", id)).then(() => {
+            if (editingId === id) resetForm();
+            return loadItems();
+        }).catch(() => { btn.disabled = false; });
+    }
+
+    $("f-cancel").addEventListener("click", resetForm);
+    $("f-save").addEventListener("click", async () => {
+        const q = $("f-q").value.trim();
+        const options = [0, 1, 2, 3].map(i => $("f-opt-" + i).value.trim());
+        const sel = document.querySelector('input[name="f-correct"]:checked');
+        const answer = sel ? parseInt(sel.value, 10) : 0;
+        const note = $("f-note").value.trim();
+        const err = $("f-err"), ok = $("f-ok");
+        ok.style.display = "none";
+        if (!q || options.some(o => !o)) {
+            err.textContent = t("mine_err_required");
+            err.style.display = "block";
+            return;
+        }
+        err.style.display = "none";
+        const btn = $("f-save");
+        btn.disabled = true;
+        try {
+            if (editingId) {
+                await updateDoc(doc(db, "users", uid, "myQuestions", editingId), { q, options, answer, note, updatedAt: serverTimestamp() });
+            } else {
+                await addDoc(colRef(), { q, options, answer, note, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+            }
+            resetForm();
+            ok.textContent = t("mine_saved_ok");
+            ok.style.display = "block";
+            setTimeout(() => { ok.style.display = "none"; }, 2500);
+            await loadItems();
+        } catch (e) {
+            err.textContent = String((e && e.message) || e);
+            err.style.display = "block";
+        }
+        btn.disabled = false;
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+        $("mine-loading").style.display = "none";
+        if (!user) {
+            $("mine-guest").style.display = "block";
+            $("mine-main").style.display = "none";
+            return;
+        }
+        uid = user.uid;
+        $("mine-guest").style.display = "none";
+        $("mine-main").style.display = "block";
+        try { await loadItems(); } catch (e) { $("mine-empty").style.display = "block"; }
+    });
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js').catch(function(){});});}</script>
+</body>
+</html>

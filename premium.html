@@ -132,6 +132,7 @@
         <div class="step-btns">
             <a class="step-btn" href="index.html" data-i18n="btn_home">🏠 Trang chủ</a>
             <a class="ghost-btn" id="pm-premium-login" href="login.html" data-i18n="btn_login" style="display:none">Đăng nhập</a>
+            <button type="button" class="ghost-btn" id="pm-premium-link" data-i18n="premium_link_btn" style="display:none">Gắn Premium vào tài khoản này</button>
         </div>
     </div>
 
@@ -634,6 +635,8 @@
         if (txt) txt.textContent = t(justActivated ? 'premium_success' : 'premium_already');
         const lg = document.getElementById('pm-premium-login');
         if (lg) lg.style.display = 'none';
+        const lk0 = document.getElementById('pm-premium-link');
+        if (lk0) lk0.style.display = 'none';
         showSection('pm-premium');
     }
 
@@ -872,12 +875,19 @@
         if (txt) txt.textContent = t('premium_device_active');
         const lg = document.getElementById('pm-premium-login');
         if (lg) lg.style.display = currentUser ? 'none' : '';
+        // Đã đăng nhập mà Premium mới ở TRÊN MÁY (chưa gắn vào tài khoản):
+        // hiện nút gắn — bấm là chạy khôi phục giao dịch, biên lai Apple tự
+        // claim vào tài khoản đang đăng nhập để đồng bộ sang web/máy khác.
+        const lk = document.getElementById('pm-premium-link');
+        if (lk) lk.style.display = currentUser ? '' : 'none';
         showSection('pm-premium');
     }
 
     function initNativeShop() {
         document.getElementById('pm-iap-buy').addEventListener('click', iapBuy);
         document.getElementById('pm-iap-restore').addEventListener('click', iapRestore);
+        const lkBtn = document.getElementById('pm-premium-link');
+        if (lkBtn) lkBtn.addEventListener('click', () => { iapRestore(); });
         onAuthStateChanged(auth, (user) => {
             currentUser = user || null;
             if (!user) {

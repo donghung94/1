@@ -247,8 +247,21 @@
     // trọn đời, hoặc còn hạn). Hồ sơ cũ không có premiumUntil -> vẫn Premium.
     function tkEffectivePremium(data) {
         if (!data || data.isPremium !== true) return false;
+        if (!tkXdGroupOk(data)) return false;
         const ms = tkPremiumUntilMs(data);
         return ms === null || ms > Date.now();
+    }
+    // PREMIUM THEO NHÓM (anh chốt 2026-12-09, áp cho cả người đã mua):
+    // Premium Xây dựng chỉ hiệu lực trong NHÓM đã gắn (premiumGroup 1/2/3).
+    // Đổi sang nhóm khác -> Premium tạm khóa (về mức free) tới khi quay lại
+    // nhóm cũ. Hồ sơ chưa có premiumGroup -> chưa khóa theo nhóm (trang chủ
+    // XD ghi bổ sung premiumGroup = nhóm hiện tại ngay khi mở).
+    function tkXdGroupOk(data) {
+        if (!data) return false;
+        const pg = data.premiumGroup ? String(data.premiumGroup) : null;
+        const cg = data.group ? String(data.group) : null;
+        if (pg && cg && ['1', '2', '3'].indexOf(pg) >= 0 && ['1', '2', '3'].indexOf(cg) >= 0 && pg !== cg) return false;
+        return true;
     }
     function tkUntilMsVal(v) {
         if (v === null || v === undefined) return null;
@@ -353,6 +366,11 @@
     const SECTIONS = ['pm-native', 'pm-loading', 'pm-login', 'pm-shop', 'pm-premium', 'pm-checkout'];
     function showSection(id) {
         SECTIONS.forEach(s => { const el = document.getElementById(s); if (el) el.style.display = (s === id) ? 'block' : 'none'; });
+        // Premium XD gắn với 1 nhóm thi: mô tả gói ghi rõ khi bán ngành XD.
+        if (TK_INDUSTRY === 'xd' && id === 'pm-shop') {
+            const d = document.querySelector('#pm-shop .pkg-desc');
+            if (d) d.textContent = t('premium_pkg_desc_group');
+        }
     }
     function showMsg(text, ok) {
         const m = document.getElementById('pm-ck-msg') || document.getElementById('pm-msg');
@@ -654,12 +672,31 @@
         try { const m = JSON.parse(localStorage.getItem('tk_device_premium') || '{}'); return (m && typeof m === 'object') ? m : {}; }
         catch (e) { return {}; }
     }
-    function deviceOwns(ind) { return !!devicePremiumMap()[ind]; }
+    function deviceOwns(ind) {
+        const e = devicePremiumMap()[ind];
+        if (!e) return false;
+        // Premium XD trên máy gắn với NHÓM lúc mua (bản ghi mới dạng object):
+        // đang ở nhóm khác -> không tính. Bản ghi cũ (chuỗi txn) giữ nguyên.
+        if (ind === 'xd' && typeof e === 'object') {
+            const g = e.group ? String(e.group) : null;
+            let cg = null;
+            try { cg = localStorage.getItem('app_group'); } catch (err) {}
+            if (g && cg && ['1', '2', '3'].indexOf(g) >= 0 && ['1', '2', '3'].indexOf(cg) >= 0 && g !== cg) return false;
+        }
+        return true;
+    }
     function recordDevicePurchase(productId, txnId) {
         const ind = productId === TK_IAP_PRODUCT_FOOD ? 'tp' : 'xd';
         try {
             const m = devicePremiumMap();
-            m[ind] = String(txnId || 'owned');
+            if (ind === 'xd') {
+                // Gắn thêm NHÓM hiện tại (app_group) — Premium theo nhóm.
+                let g = null;
+                try { g = localStorage.getItem('app_group'); } catch (e) {}
+                m[ind] = { txn: String(txnId || 'owned'), group: (g && ['1', '2', '3'].indexOf(g) >= 0) ? g : null };
+            } else {
+                m[ind] = String(txnId || 'owned');
+            }
             localStorage.setItem('tk_device_premium', JSON.stringify(m));
         } catch (e) {}
         return ind;
@@ -825,7 +862,7 @@
         if (isPremiumNow()) { renderPremium(false); return; }
         if (deviceOwns(TK_INDUSTRY)) { renderDevicePremium(); return; }
         const desc = document.querySelector('#pm-native .pkg-desc');
-        if (desc) desc.textContent = t('premium_pkg_desc_app');
+        if (desc) desc.textContent = t(TK_INDUSTRY === 'xd' ? 'premium_pkg_desc_app_group' : 'premium_pkg_desc_app');
         showSection('pm-native');
         iapInitStore();
     }

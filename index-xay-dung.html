@@ -31,7 +31,7 @@
 <script type="module">
     import { auth, logout, db } from "./firebase.js";
     import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-    import { doc, getDoc, onSnapshot, deleteDoc, collection } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+    import { doc, getDoc, onSnapshot, deleteDoc, collection, setDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
     // ===== Hiển thị TIẾN TRÌNH HỌC trên từng thẻ đề =====
     // Nguồn: users/{uid}.exam_progress (đã đăng nhập) hoặc localStorage (khách).
@@ -158,6 +158,26 @@
         }
     }
 
+    // PREMIUM THEO NHÓM (anh chốt 2026-12-09, áp cho cả người đã mua):
+    // Premium Xây dựng — của tài khoản (premiumGroup) hoặc trên máy (bản ghi
+    // object có group) — chỉ hiệu lực trong đúng NHÓM đã gắn (1/2/3). Đổi
+    // sang nhóm khác -> Premium tạm khóa (về mức free) tới khi quay lại
+    // nhóm cũ. premiumGroup trống (hồ sơ cũ) -> chưa khóa theo nhóm; trang
+    // chủ XD ghi bổ sung premiumGroup = nhóm hiện tại ngay khi mở.
+    function tkXdGroupOk(data) {
+        if (!data) return false;
+        const pg = data.premiumGroup ? String(data.premiumGroup) : null;
+        const cg = data.group ? String(data.group) : null;
+        if (pg && cg && ['1', '2', '3'].indexOf(pg) >= 0 && ['1', '2', '3'].indexOf(cg) >= 0 && pg !== cg) return false;
+        return true;
+    }
+    function tkDevGroupOk(entry, curGroup) {
+        if (!entry || typeof entry !== 'object') return true; // bản ghi cũ (chuỗi txn) -> giữ nguyên
+        const g = entry.group ? String(entry.group) : null;
+        const cg = curGroup ? String(curGroup) : null;
+        if (g && cg && ['1', '2', '3'].indexOf(g) >= 0 && ['1', '2', '3'].indexOf(cg) >= 0 && g !== cg) return false;
+        return true;
+    }
     onAuthStateChanged(auth, async (user) => {
         if (!user) {
             // KHÁCH (chưa đăng nhập): KHÔNG ép sang trang login nữa.
@@ -170,7 +190,7 @@
             // 'tk_device_premium', sửa 2026-12-08 theo Apple 5.1.1(v)).
             try {
                 const devP = JSON.parse(localStorage.getItem('tk_device_premium') || '{}');
-                if (devP && devP.xd) { localStorage.setItem('isPremium', 'true'); localStorage.setItem('userTier', 'premium'); }
+                if (devP && devP.xd && tkDevGroupOk(devP.xd, localStorage.getItem('app_group'))) { localStorage.setItem('isPremium', 'true'); localStorage.setItem('userTier', 'premium'); }
                 if (devP && devP.tp) localStorage.setItem('premiumFood', 'true');
             } catch (e) {}
             // Khách MỚI (chưa chọn ngôn ngữ & ngành): đưa qua trang chọn ngành trước,
@@ -291,8 +311,13 @@
                         : (typeof data.premiumUntil.seconds === 'number' ? data.premiumUntil.seconds * 1000 : null));
                     // Gộp quyền trên máy (biên lai Apple chưa claim — premium.html).
                     let devXdH = false, devTpH = false;
-                    try { const devPH = JSON.parse(localStorage.getItem('tk_device_premium') || '{}'); devXdH = !!(devPH && devPH.xd); devTpH = !!(devPH && devPH.tp); } catch (e) {}
-                    const isPremium = (data.isPremium === true && (premiumUntilMs === null || premiumUntilMs > Date.now())) || devXdH || isAdmin;
+                    try { const devPH = JSON.parse(localStorage.getItem('tk_device_premium') || '{}'); devXdH = !!(devPH && devPH.xd) && tkDevGroupOk(devPH.xd, savedGroup); devTpH = !!(devPH && devPH.tp); } catch (e) {}
+                    const isPremium = (data.isPremium === true && (premiumUntilMs === null || premiumUntilMs > Date.now()) && tkXdGroupOk(data)) || devXdH || isAdmin;
+                    // Ghi bổ sung premiumGroup cho hồ sơ Premium cũ chưa có: gắn
+                    // vào nhóm hiện tại (anh chốt 2026-12-09 — áp cho cả người đã mua).
+                    if (!isAdmin && data.isPremium === true && !data.premiumGroup && savedGroup && ['1', '2', '3'].indexOf(savedGroup) >= 0) {
+                        try { setDoc(doc(db, "users", user.uid), { premiumGroup: savedGroup }, { merge: true }).catch(() => {}); } catch (e) {}
+                    }
                     const userGroup = savedGroup || "1";
                     // Ghi tầng người dùng cho trang thi (exam.js): 'premium' | 'free' ('guest' ghi ở nhánh chưa đăng nhập)
                     localStorage.setItem('userTier', isPremium ? 'premium' : 'free');

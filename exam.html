@@ -81,6 +81,26 @@
         } catch (e) { window.__MINE_QUESTIONS__ = []; }
     }
 
+    // PREMIUM THEO NHÓM (anh chốt 2026-12-09, áp cho cả người đã mua):
+    // Premium Xây dựng — của tài khoản (premiumGroup) hoặc trên máy (bản ghi
+    // object có group) — chỉ hiệu lực trong đúng NHÓM đã gắn (1/2/3). Đổi
+    // sang nhóm khác -> Premium tạm khóa (về mức free) tới khi quay lại
+    // nhóm cũ. premiumGroup trống (hồ sơ cũ) -> chưa khóa theo nhóm; trang
+    // chủ XD ghi bổ sung premiumGroup = nhóm hiện tại ngay khi mở.
+    function tkXdGroupOk(data) {
+        if (!data) return false;
+        const pg = data.premiumGroup ? String(data.premiumGroup) : null;
+        const cg = data.group ? String(data.group) : null;
+        if (pg && cg && ['1', '2', '3'].indexOf(pg) >= 0 && ['1', '2', '3'].indexOf(cg) >= 0 && pg !== cg) return false;
+        return true;
+    }
+    function tkDevGroupOk(entry, curGroup) {
+        if (!entry || typeof entry !== 'object') return true; // bản ghi cũ (chuỗi txn) -> giữ nguyên
+        const g = entry.group ? String(entry.group) : null;
+        const cg = curGroup ? String(curGroup) : null;
+        if (g && cg && ['1', '2', '3'].indexOf(g) >= 0 && ['1', '2', '3'].indexOf(cg) >= 0 && g !== cg) return false;
+        return true;
+    }
     onAuthStateChanged(auth, async (user) => {
         if (!user) {
             // KHÁCH (chưa đăng nhập): cho vào làm bài với tầng 'guest' — KHÔNG đá về login nữa.
@@ -93,9 +113,10 @@
             // thì dùng Premium trên CHÍNH máy này dù chưa có tài khoản.
             try {
                 const devP = JSON.parse(localStorage.getItem('tk_device_premium') || '{}');
-                if (devP && devP.xd) localStorage.setItem('isPremium', 'true');
+                const devXdG = !!(devP && devP.xd) && tkDevGroupOk(devP.xd, localStorage.getItem('app_group'));
+                if (devXdG) localStorage.setItem('isPremium', 'true');
                 if (devP && devP.tp) localStorage.setItem('premiumFood', 'true');
-                if (devP && devP[examIndustry()]) localStorage.setItem('userTier', 'premium');
+                if (examIndustry() === 'tp' ? !!(devP && devP.tp) : devXdG) localStorage.setItem('userTier', 'premium');
             } catch (e) {}
             window.__MINE_QUESTIONS__ = null;
             resolveProgressStore(guestProgressStore);
@@ -120,7 +141,7 @@
                     // Xây dựng; premiumFood = Premium Thực phẩm. Tầng của buổi thi
                     // tính theo NGÀNH CỦA ĐỀ đang mở — Premium ngành này không mở
                     // trần cho đề ngành kia. Admin gộp cả hai.
-                    const premXd = data.isPremium === true && (untilMs === null || untilMs > Date.now());
+                    const premXd = data.isPremium === true && (untilMs === null || untilMs > Date.now()) && tkXdGroupOk(data);
                     const untilFoodMs = !data.premiumFoodUntil ? null
                         : (typeof data.premiumFoodUntil.toMillis === 'function' ? data.premiumFoodUntil.toMillis()
                         : (typeof data.premiumFoodUntil.seconds === 'number' ? data.premiumFoodUntil.seconds * 1000 : null));
@@ -130,7 +151,7 @@
                     let devXd = false, devTp = false;
                     try {
                         const devP = JSON.parse(localStorage.getItem('tk_device_premium') || '{}');
-                        devXd = !!(devP && devP.xd); devTp = !!(devP && devP.tp);
+                        devXd = !!(devP && devP.xd) && tkDevGroupOk(devP.xd, data.group); devTp = !!(devP && devP.tp);
                     } catch (e) {}
                     const isPremium = isAdmin || (examIndustry() === 'tp' ? (premTp || devTp) : (premXd || devXd));
                     localStorage.setItem('isPremium', premXd || devXd || isAdmin);
@@ -200,9 +221,10 @@
                     // Vẫn tôn trọng quyền trên máy (biên lai Apple — premium.html).
                     let devP3 = {};
                     try { devP3 = JSON.parse(localStorage.getItem('tk_device_premium') || '{}') || {}; } catch (e) {}
-                    localStorage.setItem('isPremium', devP3.xd ? 'true' : 'false');
+                    const devXd3 = !!devP3.xd && tkDevGroupOk(devP3.xd, localStorage.getItem('app_group'));
+                    localStorage.setItem('isPremium', devXd3 ? 'true' : 'false');
                     localStorage.setItem('premiumFood', devP3.tp ? 'true' : 'false');
-                    localStorage.setItem('userTier', devP3[examIndustry()] ? 'premium' : 'free');
+                    localStorage.setItem('userTier', (examIndustry() === 'tp' ? !!devP3.tp : devXd3) ? 'premium' : 'free');
                     const lsKey = 'exam_progress_' + user.uid;
                     await loadMineQuestions(user);
                     resolveProgressStore({

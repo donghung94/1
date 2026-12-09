@@ -168,7 +168,20 @@
             : (typeof data.premiumUntil.seconds === 'number' ? data.premiumUntil.seconds * 1000 : null));
         const isPremium = (data.isPremium === true && (premiumUntilMs === null || premiumUntilMs > Date.now())) || data.role === 'admin';
         const chip = document.getElementById('prof-chip');
-        if (isPremium) { chip.textContent = '⭐ PREMIUM'; chip.classList.add('premium'); }
+        if (isPremium) {
+            // Premium XD gắn theo NHÓM (2026-12-09): ghi rõ nhóm đã gắn; đang
+            // ở nhóm khác thì Premium tạm khóa — hiển thị đúng trạng thái.
+            const pg = data.premiumGroup ? String(data.premiumGroup) : null;
+            const cg = data.group ? String(data.group) : null;
+            if (data.role !== 'admin' && pg && cg && ['1', '2', '3'].indexOf(pg) >= 0 && ['1', '2', '3'].indexOf(cg) >= 0 && pg !== cg) {
+                chip.textContent = '⭐ PREMIUM - G' + pg + ' (đang khóa ở nhóm này)';
+            } else if (pg && ['1', '2', '3'].indexOf(pg) >= 0) {
+                chip.textContent = '⭐ PREMIUM - G' + pg;
+            } else {
+                chip.textContent = '⭐ PREMIUM';
+            }
+            chip.classList.add('premium');
+        }
         document.getElementById('settings-profile').style.display = 'block';
 
         const acctSection = document.getElementById('account-section');

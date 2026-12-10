@@ -482,6 +482,25 @@
      📘 DANH SÁCH ĐỀ THI
 ============================ -->
 <main class="container">
+  <!-- 📣 Thông báo App Store (anh duyệt 2026-12-11) — đóng được, nhớ trạng thái đã đóng -->
+  <div id="tk-appstore-banner" style="display:none;position:relative;background:#FFF8E6;border:1.5px solid #C8102E;border-radius:14px;padding:14px 38px 14px 14px;margin:12px 0 4px;color:#2A2118;font-size:14.5px;line-height:1.55;box-shadow:0 3px 10px rgba(20,16,10,.08)">
+    <button id="tk-appstore-banner-close" aria-label="Đóng thông báo" style="position:absolute;top:6px;right:6px;width:30px;height:30px;border:none;background:transparent;color:#8B8B84;font-size:18px;line-height:1;cursor:pointer;padding:0">✕</button>
+    🎉 App Tokutei Gino đã chính thức lên App Store! Luyện thi Kỹ năng đặc định ngành Xây dựng + Thực phẩm ngay trên iPhone: đề thi bám sát đề thật, giải thích tiếng Việt, thi thử đúng format Prometric. Học miễn phí 5 câu mỗi bộ — tải tại: <a href="https://apps.apple.com/app/tokutei-gino/id6838739442" target="_blank" rel="noopener" style="color:#C8102E;font-weight:700;word-break:break-all">https://apps.apple.com/app/tokutei-gino/id6838739442</a>
+  </div>
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('tk_appstore_banner_dismissed') === '1') return;
+        var b = document.getElementById('tk-appstore-banner');
+        if (!b) return;
+        b.style.display = 'block';
+        document.getElementById('tk-appstore-banner-close').addEventListener('click', function () {
+          b.style.display = 'none';
+          try { localStorage.setItem('tk_appstore_banner_dismissed', '1'); } catch (e) {}
+        });
+      } catch (e) {}
+    })();
+  </script>
   <!-- 🛠️ Nút Bảng điều khiển Admin — chỉ hiện khi role === 'admin' (mặc định ẩn;
        script chính của trang chỉ bật lên sau khi kiểm tra Firestore users/{uid}.role).
        Toàn bộ dashboard nằm ở trang riêng dashboard.html -->

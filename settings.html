@@ -139,6 +139,10 @@
                     for (const d of subSnap.docs) { try { await deleteDoc(d.ref); } catch (e) {} }
                 } catch (e) {}
             }
+            try {
+                const msgSnap = await getDocs(collection(db, "chats", uid, "messages"));
+                for (const d of msgSnap.docs) { try { await deleteDoc(d.ref); } catch (e) {} }
+            } catch (e) {}
             try { await deleteDoc(doc(db, "chats", uid)); } catch (e) {}
             try { await deleteDoc(doc(db, "users", uid)); } catch (e) {}
             await user.delete();

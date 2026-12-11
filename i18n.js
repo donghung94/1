@@ -435,7 +435,19 @@
       link_cancelled: 'Hãy đăng nhập bằng email + mật khẩu như cũ nhé.',
       link_fallback: 'Email này đã đăng ký bằng mật khẩu. Hãy đăng nhập bằng mật khẩu như cũ nhé.',
       link_google_only_hint: 'Email này đăng nhập bằng Google. Hãy bấm nút "Đăng nhập bằng Google" nhé.',
-      link_apple_only_hint: 'Email này đăng nhập bằng Apple. Hãy bấm nút "Đăng nhập bằng Apple" nhé.'
+      link_apple_only_hint: 'Email này đăng nhập bằng Apple. Hãy bấm nút "Đăng nhập bằng Apple" nhé.',
+      consent_title: 'Đồng ý Chính sách bảo mật',
+      consent_intro: 'Đây là lần đầu bạn đăng nhập. Vui lòng đọc và đồng ý với Chính sách bảo mật để tạo tài khoản.',
+      consent_label_html: 'Tôi đồng ý với <a href="privacy.html" target="_blank" rel="noopener" style="color:#C8102E;font-weight:700;">Chính sách bảo mật</a>',
+      consent_required: 'Vui lòng tick đồng ý với Chính sách bảo mật để tiếp tục.',
+      consent_confirm: 'Đồng ý & tạo tài khoản',
+      consent_cancel: 'Hủy',
+      consent_cancelled: 'Bạn chưa đồng ý với Chính sách bảo mật nên tài khoản chưa được tạo.',
+      footer_terms: 'Điều khoản sử dụng',
+      footer_refund: 'Chính sách hoàn tiền',
+      footer_privacy: 'Chính sách bảo mật',
+      footer_support: 'Hỗ trợ & khiếu nại',
+      footer_chat: 'Chat hỗ trợ'
     },
     id: {
       app_tagline: 'Latihan ujian Keterampilan Khusus No. 2',
@@ -846,7 +858,19 @@
       link_cancelled: 'Silakan masuk dengan email + kata sandi seperti sebelumnya.',
       link_fallback: 'Email ini terdaftar dengan kata sandi. Silakan masuk dengan kata sandimu seperti sebelumnya.',
       link_google_only_hint: 'Email ini masuk dengan Google. Silakan ketuk tombol "Masuk dengan Google".',
-      link_apple_only_hint: 'Email ini masuk dengan Apple. Silakan ketuk tombol "Masuk dengan Apple".'
+      link_apple_only_hint: 'Email ini masuk dengan Apple. Silakan ketuk tombol "Masuk dengan Apple".',
+      consent_title: 'Persetujuan Kebijakan Privasi',
+      consent_intro: 'Ini pertama kalinya Anda masuk. Silakan baca dan setujui Kebijakan Privasi untuk membuat akun.',
+      consent_label_html: 'Saya menyetujui <a href="privacy.html" target="_blank" rel="noopener" style="color:#C8102E;font-weight:700;">Kebijakan Privasi</a>',
+      consent_required: 'Silakan centang persetujuan Kebijakan Privasi untuk melanjutkan.',
+      consent_confirm: 'Setuju & buat akun',
+      consent_cancel: 'Batal',
+      consent_cancelled: 'Anda belum menyetujui Kebijakan Privasi, jadi akun belum dibuat.',
+      footer_terms: 'Syarat Penggunaan',
+      footer_refund: 'Kebijakan Pengembalian Dana',
+      footer_privacy: 'Kebijakan Privasi',
+      footer_support: 'Bantuan & Keluhan',
+      footer_chat: 'Chat Bantuan'
     },
     en: {
       app_tagline: 'Specified Skilled Worker No. 2 exam practice',
@@ -1257,7 +1281,19 @@
       link_cancelled: 'Please sign in with your email + password as before.',
       link_fallback: 'This email was registered with a password. Please sign in with your password as before.',
       link_google_only_hint: 'This email signs in with Google. Please tap the "Sign in with Google" button.',
-      link_apple_only_hint: 'This email signs in with Apple. Please tap the "Sign in with Apple" button.'
+      link_apple_only_hint: 'This email signs in with Apple. Please tap the "Sign in with Apple" button.',
+      consent_title: 'Privacy Policy Consent',
+      consent_intro: 'This is your first sign-in. Please read and agree to the Privacy Policy to create your account.',
+      consent_label_html: 'I agree to the <a href="privacy.html" target="_blank" rel="noopener" style="color:#C8102E;font-weight:700;">Privacy Policy</a>',
+      consent_required: 'Please tick the box to agree to the Privacy Policy to continue.',
+      consent_confirm: 'Agree & create account',
+      consent_cancel: 'Cancel',
+      consent_cancelled: 'You have not agreed to the Privacy Policy, so no account was created.',
+      footer_terms: 'Terms of Use',
+      footer_refund: 'Refund Policy',
+      footer_privacy: 'Privacy Policy',
+      footer_support: 'Support & Complaints',
+      footer_chat: 'Support chat'
     },
     zh: {
       app_tagline: '特定技能2号考试练习',
@@ -1665,7 +1701,19 @@
       link_cancelled: '请像以前一样用邮箱 + 密码登录。',
       link_fallback: '此邮箱已用密码注册。请像以前一样用密码登录。',
       link_google_only_hint: '此邮箱使用 Google 登录。请点击"使用 Google 登录"按钮。',
-      link_apple_only_hint: '此邮箱使用 Apple 登录。请点击"使用 Apple 登录"按钮。'
+      link_apple_only_hint: '此邮箱使用 Apple 登录。请点击"使用 Apple 登录"按钮。',
+      consent_title: '隐私政策同意',
+      consent_intro: '这是您首次登录。请阅读并同意隐私政策以创建账户。',
+      consent_label_html: '我同意<a href="privacy.html" target="_blank" rel="noopener" style="color:#C8102E;font-weight:700;">隐私政策</a>',
+      consent_required: '请勾选同意隐私政策后继续。',
+      consent_confirm: '同意并创建账户',
+      consent_cancel: '取消',
+      consent_cancelled: '您尚未同意隐私政策，因此未创建账户。',
+      footer_terms: '使用条款',
+      footer_refund: '退款政策',
+      footer_privacy: '隐私政策',
+      footer_support: '支持与投诉',
+      footer_chat: '支持聊天'
     },
     tl: {
       app_tagline: 'Pagsasanay para sa exam ng Specified Skilled Worker No. 2',
@@ -2073,7 +2121,19 @@
       link_cancelled: 'Mag-sign in gamit ang email + password gaya ng dati.',
       link_fallback: 'Nakarehistro ang email na ito gamit ang password. Mag-sign in gamit ang password mo gaya ng dati.',
       link_google_only_hint: 'Google ang gamit ng email na ito sa pag-sign in. Pindutin ang "Mag-sign in gamit ang Google" button.',
-      link_apple_only_hint: 'Apple ang gamit ng email na ito sa pag-sign in. Pindutin ang "Mag-sign in gamit ang Apple" button.'
+      link_apple_only_hint: 'Apple ang gamit ng email na ito sa pag-sign in. Pindutin ang "Mag-sign in gamit ang Apple" button.',
+      consent_title: 'Pagsang-ayon sa Patakaran sa Privacy',
+      consent_intro: 'Ito ang unang pag-sign in mo. Pakibasa at sang-ayunan ang Patakaran sa Privacy upang gumawa ng account.',
+      consent_label_html: 'Sumasang-ayon ako sa <a href="privacy.html" target="_blank" rel="noopener" style="color:#C8102E;font-weight:700;">Patakaran sa Privacy</a>',
+      consent_required: 'Pakilagyan ng check ang kahon upang sumang-ayon sa Patakaran sa Privacy at magpatuloy.',
+      consent_confirm: 'Sumang-ayon at gumawa ng account',
+      consent_cancel: 'Kanselahin',
+      consent_cancelled: 'Hindi ka pa sumasang-ayon sa Patakaran sa Privacy, kaya walang account na nagawa.',
+      footer_terms: 'Mga Tuntunin ng Paggamit',
+      footer_refund: 'Patakaran sa Refund',
+      footer_privacy: 'Patakaran sa Privacy',
+      footer_support: 'Suporta at Reklamo',
+      footer_chat: 'Support chat'
     },
     my: {
       app_tagline: 'အထူးကျွမ်းကျင်လုပ်သား အမှတ် 2 စာမေးပွဲလေ့ကျင့်ရန်',
@@ -2481,7 +2541,19 @@
       link_cancelled: 'ယခင်ကဲ့သို့ အီးမေးလ် + စကားဝှက်ဖြင့် ဝင်ရောက်ပါ။',
       link_fallback: 'ဤအီးမေးလ်ကို စကားဝှက်ဖြင့် မှတ်ပုံတင်ထားပါသည်။ ယခင်ကဲ့သို့ စကားဝှက်ဖြင့် ဝင်ရောက်ပါ။',
       link_google_only_hint: 'ဤအီးမေးလ်သည် Google ဖြင့် ဝင်ရောက်ပါသည်။ "Google ဖြင့် ဝင်ရောက်ရန်" ခလုတ်ကို နှိပ်ပါ။',
-      link_apple_only_hint: 'ဤအီးမေးလ်သည် Apple ဖြင့် ဝင်ရောက်ပါသည်။ "Apple ဖြင့် ဝင်ရောက်ရန်" ခလုတ်ကို နှိပ်ပါ။'
+      link_apple_only_hint: 'ဤအီးမေးလ်သည် Apple ဖြင့် ဝင်ရောက်ပါသည်။ "Apple ဖြင့် ဝင်ရောက်ရန်" ခလုတ်ကို နှိပ်ပါ။',
+      consent_title: 'ကိုယ်ရေးကိုယ်တာမူဝါဒ သဘောတူညီချက်',
+      consent_intro: 'ဤသည်မှာ သင်၏ပထမဆုံး အကောင့်ဝင်ခြင်းဖြစ်သည်။ အကောင့်ဖွင့်ရန် ကိုယ်ရေးကိုယ်တာမူဝါဒကို ဖတ်ရှု သဘောတူပေးပါ။',
+      consent_label_html: '<a href="privacy.html" target="_blank" rel="noopener" style="color:#C8102E;font-weight:700;">ကိုယ်ရေးကိုယ်တာမူဝါဒ</a>ကို သဘောတူပါသည်',
+      consent_required: 'ဆက်လက်လုပ်ဆောင်ရန် ကိုယ်ရေးကိုယ်တာမူဝါဒကို သဘောတူကြောင်း အမှန်ခြစ်ပေးပါ။',
+      consent_confirm: 'သဘောတူပြီး အကောင့်ဖွင့်မည်',
+      consent_cancel: 'ပယ်ဖျက်မည်',
+      consent_cancelled: 'ကိုယ်ရေးကိုယ်တာမူဝါဒကို သဘောမတူသေးသောကြောင့် အကောင့် မဖွင့်ရသေးပါ။',
+      footer_terms: 'အသုံးပြုမှု စည်းကမ်းချက်များ',
+      footer_refund: 'ငွေပြန်အမ်းမှု မူဝါဒ',
+      footer_privacy: 'ကိုယ်ရေးကိုယ်တာမူဝါဒ',
+      footer_support: 'အကူအညီနှင့် တိုင်ကြားမှု',
+      footer_chat: 'အကူအညီ ချတ်'
     },
     ne: {
       app_tagline: 'विशिष्ट दक्ष कामदार नं. 2 परीक्षा अभ्यास',
@@ -2889,7 +2961,19 @@
       link_cancelled: 'पहिले जस्तै इमेल + पासवर्डबाट लगइन गर्नुहोस्।',
       link_fallback: 'यो इमेल पासवर्डबाट दर्ता गरिएको थियो। पहिले जस्तै पासवर्डबाट लगइन गर्नुहोस्।',
       link_google_only_hint: 'यो इमेल Google बाट लगइन हुन्छ। "Google बाट लगइन गर्नुहोस्" बटन थिच्नुहोस्।',
-      link_apple_only_hint: 'यो इमेल Apple बाट लगइन हुन्छ। "Apple बाट लगइन गर्नुहोस्" बटन थिच्नुहोस्।'
+      link_apple_only_hint: 'यो इमेल Apple बाट लगइन हुन्छ। "Apple बाट लगइन गर्नुहोस्" बटन थिच्नुहोस्।',
+      consent_title: 'गोपनीयता नीति सहमति',
+      consent_intro: 'यो तपाईंको पहिलो लगइन हो। खाता बनाउन गोपनीयता नीति पढेर सहमत हुनुहोस्।',
+      consent_label_html: 'म <a href="privacy.html" target="_blank" rel="noopener" style="color:#C8102E;font-weight:700;">गोपनीयता नीति</a>सँग सहमत छु',
+      consent_required: 'अगाडि बढ्न गोपनीयता नीतिसँग सहमत हुने बाकसमा टिक गर्नुहोस्।',
+      consent_confirm: 'सहमत छु र खाता बनाउनुहोस्',
+      consent_cancel: 'रद्द गर्नुहोस्',
+      consent_cancelled: 'तपाईंले गोपनीयता नीतिसँग सहमति दिनुभएको छैन, त्यसैले खाता बनाइएन।',
+      footer_terms: 'प्रयोगका सर्तहरू',
+      footer_refund: 'फिर्ता नीति',
+      footer_privacy: 'गोपनीयता नीति',
+      footer_support: 'सहयोग र गुनासो',
+      footer_chat: 'सहयोग च्याट'
     },
     km: {
       app_tagline: 'អនុវត្តប្រឡងជំនាញពិសេសលេខ 2',
@@ -3297,7 +3381,19 @@
       link_cancelled: 'សូមចូលប្រើដោយអ៊ីមែល + ពាក្យសម្ងាត់ដូចមុន។',
       link_fallback: 'អ៊ីមែលនេះបានចុះឈ្មោះដោយពាក្យសម្ងាត់។ សូមចូលប្រើដោយពាក្យសម្ងាត់ដូចមុន។',
       link_google_only_hint: 'អ៊ីមែលនេះចូលប្រើដោយ Google។ សូមចុចប៊ូតុង "ចូលប្រើដោយ Google"។',
-      link_apple_only_hint: 'អ៊ីមែលនេះចូលប្រើដោយ Apple។ សូមចុចប៊ូតុង "ចូលប្រើដោយ Apple"។'
+      link_apple_only_hint: 'អ៊ីមែលនេះចូលប្រើដោយ Apple។ សូមចុចប៊ូតុង "ចូលប្រើដោយ Apple"។',
+      consent_title: 'ការយល់ព្រមនឹងគោលការណ៍ឯកជនភាព',
+      consent_intro: 'នេះជាការចូលលើកដំបូងរបស់អ្នក។ សូមអាន និងយល់ព្រមនឹងគោលការណ៍ឯកជនភាព ដើម្បីបង្កើតគណនី។',
+      consent_label_html: 'ខ្ញុំយល់ព្រមនឹង<a href="privacy.html" target="_blank" rel="noopener" style="color:#C8102E;font-weight:700;">គោលការណ៍ឯកជនភាព</a>',
+      consent_required: 'សូមធីកប្រអប់យល់ព្រមនឹងគោលការណ៍ឯកជនភាពដើម្បីបន្ត។',
+      consent_confirm: 'យល់ព្រម និងបង្កើតគណនី',
+      consent_cancel: 'បោះបង់',
+      consent_cancelled: 'អ្នកមិនទាន់យល់ព្រមនឹងគោលការណ៍ឯកជនភាពទេ ដូច្នេះគណនីមិនទាន់ត្រូវបានបង្កើតឡើយ។',
+      footer_terms: 'លក្ខខណ្ឌនៃការប្រើប្រាស់',
+      footer_refund: 'គោលការណ៍សងប្រាក់វិញ',
+      footer_privacy: 'គោលការណ៍ឯកជនភាព',
+      footer_support: 'ការគាំទ្រ និងបណ្តឹង',
+      footer_chat: 'ជជែកគាំទ្រ'
     }
   };
 

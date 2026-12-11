@@ -100,7 +100,7 @@
 <script type="module">
     import { auth, logout, db } from "./firebase.js";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-    import { doc, getDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+    import { doc, getDoc, deleteDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
     // ===== XÓA TÀI KHOẢN (Apple Guideline 5.1.1 — chuyển nguyên từ index.html) =====
     let deletingAccount = false;
@@ -130,6 +130,15 @@
         accountMsg(t('delete_account_working'));
         const uid = user.uid;
         try {
+            // Xóa TOÀN BỘ dữ liệu con trước (client SDK không liệt kê được
+            // subcollection nên ghi cứng danh sách đã biết: myQuestions =
+            // "Bộ câu của tôi") để đúng cam kết "xóa toàn bộ" trong chính sách.
+            for (const sub of ["myQuestions"]) {
+                try {
+                    const subSnap = await getDocs(collection(db, "users", uid, sub));
+                    for (const d of subSnap.docs) { try { await deleteDoc(d.ref); } catch (e) {} }
+                } catch (e) {}
+            }
             try { await deleteDoc(doc(db, "chats", uid)); } catch (e) {}
             try { await deleteDoc(doc(db, "users", uid)); } catch (e) {}
             await user.delete();

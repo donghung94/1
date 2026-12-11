@@ -138,6 +138,17 @@
             <button type="button" id="linkConfirm" data-i18n="link_confirm">Gắn tài khoản &amp; đăng nhập</button>
             <button type="button" id="linkCancel" class="btn-register" data-i18n="link_cancel">Để sau</button>
         </div>
+        <div id="consentBox" class="link-box" style="display:none;">
+            <h3 data-i18n="consent_title">Đồng ý Chính sách bảo mật</h3>
+            <p data-i18n="consent_intro">Đây là lần đầu bạn đăng nhập. Vui lòng đọc và đồng ý với Chính sách bảo mật để tạo tài khoản.</p>
+            <label style="display:flex;gap:8px;align-items:flex-start;text-align:left;font-size:14px;line-height:1.5;cursor:pointer;">
+                <input type="checkbox" id="consentCheck" style="width:18px;height:18px;margin-top:2px;flex:none;">
+                <span data-i18n-html="consent_label_html">Tôi đồng ý với <a href="privacy.html" target="_blank" rel="noopener" style="color:#C8102E;font-weight:700;">Chính sách bảo mật</a></span>
+            </label>
+            <p id="consentMsg" class="link-msg"></p>
+            <button type="button" id="consentConfirm" data-i18n="consent_confirm">Đồng ý &amp; tạo tài khoản</button>
+            <button type="button" id="consentCancel" class="btn-register" data-i18n="consent_cancel">Hủy</button>
+        </div>
 
         <div style="margin-top:15px;font-size:12px;color:#6b7280; border-top: 1px solid #eee; padding-top: 10px;">
             <span data-i18n="login_note_pre">Lưu ý: Tài khoản chỉ sử dụng tối đa</span> <strong data-i18n="login_note_strong">01 thiết bị</strong>.
@@ -280,7 +291,7 @@
             }
             try {
                 tkStage("Bước 3/3: đang vào app…");
-                await tkWithTimeout(finishLogin(user), 30000, "3/3 (vào app)");
+                await tkWithTimeout(finishLogin(user), 600000, "3/3 (vào app)");
             } catch (err) {
                 if (err && err.code === "native/timeout") { endNativeAttempt("⏳ Kẹt ở " + err.message + " Hãy thử lại nhé."); return; }
                 showLoginError(err);
@@ -332,7 +343,7 @@
             }
             try {
                 tkStage("Bước 3/3: đang vào app…");
-                await tkWithTimeout(finishLogin(user), 30000, "3/3 (vào app)");
+                await tkWithTimeout(finishLogin(user), 600000, "3/3 (vào app)");
             } catch (err) {
                 if (err && err.code === "native/timeout") { endNativeAttempt("⏳ Kẹt ở " + err.message + " Hãy thử lại nhé."); return; }
                 showLoginError(err);
@@ -392,6 +403,30 @@
         // cổng ở index.html tự đưa người chưa có lang/group sang bảng). Khác biệt duy nhất
         // so với mẫu đăng ký cũ: máy hiện tại được ghi nhận luôn (device_count = 1) vì
         // người dùng đang đăng nhập trên chính máy này.
+
+        // --- Cổng đồng ý Chính sách bảo mật cho tài khoản MỚI (lần đầu đăng nhập
+        // Google/Apple/email mà chưa có hồ sơ): hiện hộp tick đồng ý TRƯỚC khi
+        // tạo hồ sơ; hủy thì không tạo hồ sơ. Người đã có hồ sơ không qua đây.
+        function requireConsent() {
+            return new Promise((resolve) => {
+                const box = document.getElementById("consentBox");
+                const check = document.getElementById("consentCheck");
+                const cmsg = document.getElementById("consentMsg");
+                const okBtn = document.getElementById("consentConfirm");
+                const cancelBtn = document.getElementById("consentCancel");
+                check.checked = false;
+                cmsg.textContent = "";
+                box.style.display = "block";
+                try { box.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+                okBtn.onclick = () => {
+                    if (!check.checked) { cmsg.textContent = "❌ " + t("consent_required"); return; }
+                    box.style.display = "none";
+                    resolve(true);
+                };
+                cancelBtn.onclick = () => { box.style.display = "none"; resolve(false); };
+            });
+        }
+
         async function completeLogin(user) {
             const currentDeviceId = getDeviceId();
             const currentDeviceName = getDeviceName();
@@ -402,6 +437,12 @@
 
             if (!userSnap.exists()) {
                 // TRƯỜNG HỢP 1: CHƯA CÓ HỒ SƠ (tài khoản mới / lần đầu đăng nhập bằng Google hoặc Apple)
+                // Cổng đồng ý: chưa tick đồng ý Chính sách bảo mật thì KHÔNG tạo hồ sơ.
+                const consentOk = await requireConsent();
+                if (!consentOk) {
+                    await signOut(auth);
+                    throw new Error(t("consent_cancelled"));
+                }
                 const initialData = {
                     name: user.displayName || "Học viên",
                     // Chỉ ghi email khi có thật: Apple có thể trả về user không có email
@@ -421,7 +462,9 @@
                         doboku: 0,
                         kenchiku: 0
                     },
-                    createdAt: serverTimestamp()
+                    createdAt: serverTimestamp(),
+                    consentAt: new Date().toISOString(),
+                    consentVersion: "2026-12-11"
                 };
                 await setDoc(userDocRef, initialData);
                 try { await assignMemberCode(user.uid); } catch (e) { console.warn("Gán mã thành viên:", e); }

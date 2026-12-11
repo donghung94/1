@@ -44,6 +44,10 @@
             <label class="field-label" for="password2" data-i18n="label_confirm_password">Nhập lại mật khẩu</label>
             <input type="password" id="password2" data-i18n-ph="ph_confirm_password" placeholder="Nhập lại mật khẩu" required />
 
+            <label style="display:flex;gap:8px;align-items:flex-start;text-align:left;font-size:14px;line-height:1.5;cursor:pointer;">
+                <input type="checkbox" id="consentCheck" style="width:18px;height:18px;margin-top:2px;flex:none;">
+                <span data-i18n-html="consent_label_html">Tôi đồng ý với <a href="privacy.html" target="_blank" rel="noopener" style="color:#C8102E;font-weight:700;">Chính sách bảo mật</a></span>
+            </label>
             <button type="submit" id="registerBtn" data-i18n="btn_register_now">Đăng ký ngay</button>
         </form>
 
@@ -150,6 +154,10 @@
                 showError(t("err_password_mismatch"));
                 return;
             }
+            if (!document.getElementById("consentCheck").checked) {
+                showError(t("consent_required"));
+                return;
+            }
 
             msg.textContent = t("msg_checking");
             msg.style.color = "#C8102E";
@@ -182,7 +190,9 @@
                         doboku: 0,
                         kenchiku: 0
                     },
-                    createdAt: serverTimestamp()
+                    createdAt: serverTimestamp(),
+                    consentAt: new Date().toISOString(),
+                    consentVersion: "2026-12-11"
                 };
                 await setDoc(doc(db, "users", user.uid), initialData);
                 try { await assignMemberCode(user.uid); } catch (e2) { console.warn("Gán mã thành viên:", e2); }

@@ -76,6 +76,13 @@
 .or-divider { display: flex; align-items: center; gap: 10px; margin: 16px 0 12px; }
 .or-divider::before, .or-divider::after { content: ""; flex: 1; height: 1px; background: #E7E7E0; }
 .or-divider span { font-size: 12px; color: #8B8B84; }
+/* Hộp gắn tài khoản (email đã đăng ký bằng mật khẩu, nay đăng nhập Google/Apple) */
+.link-box { margin-top: 14px; padding: 14px; border: 1.5px solid #C9A24B; border-radius: 14px; background: #FFF9EE; text-align: left; }
+.link-box h3 { margin: 0 0 6px; font-size: 15px; color: #333; }
+.link-box p { margin: 0 0 8px; font-size: 13px; line-height: 1.5; color: #555; }
+.link-box input { width: 100%; padding: 12px; margin: 4px 0; border: 1.5px solid #E7E7E0; border-radius: 12px; outline: none; box-sizing: border-box; }
+.link-box .link-msg { min-height: 16px; font-size: 13px; margin: 4px 0 0; }
+.link-box button:disabled { opacity: .6; cursor: wait; }
     </style>
     <script src="i18n.js"></script>
 </head>
@@ -119,6 +126,19 @@
 
         <p id="message" style="margin-top:12px;font-size:14px;min-height:18px; line-height: 1.4;"></p>
 
+        <!-- Gắn tài khoản: hiện khi email đã đăng ký bằng mật khẩu mà người dùng
+             bấm đăng nhập Google/Apple (auth/account-exists-with-different-credential).
+             Nhập mật khẩu -> đăng nhập tài khoản cũ -> linkWithCredential -> vào app
+             với đúng mã học viên + Premium cũ. -->
+        <div id="linkBox" class="link-box" style="display:none;">
+            <h3 data-i18n="link_title">🔗 Email này đã có tài khoản</h3>
+            <p id="linkExplain"></p>
+            <input type="password" id="linkPassword" data-i18n-ph="link_password_ph" placeholder="Mật khẩu của tài khoản" autocomplete="current-password" />
+            <p id="linkMsg" class="link-msg"></p>
+            <button type="button" id="linkConfirm" data-i18n="link_confirm">Gắn tài khoản &amp; đăng nhập</button>
+            <button type="button" id="linkCancel" class="btn-register" data-i18n="link_cancel">Để sau</button>
+        </div>
+
         <div style="margin-top:15px;font-size:12px;color:#6b7280; border-top: 1px solid #eee; padding-top: 10px;">
             <span data-i18n="login_note_pre">Lưu ý: Tài khoản chỉ sử dụng tối đa</span> <strong data-i18n="login_note_strong">01 thiết bị</strong>.
         </div>
@@ -126,7 +146,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getAuth, initializeAuth, browserLocalPersistence, signInWithEmailAndPassword, signOut, onAuthStateChanged, GoogleAuthProvider, OAuthProvider, signInWithRedirect, signInWithPopup, sendPasswordResetEmail, getRedirectResult, signInWithCredential, updateProfile } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getAuth, initializeAuth, browserLocalPersistence, signInWithEmailAndPassword, signOut, onAuthStateChanged, GoogleAuthProvider, OAuthProvider, signInWithRedirect, signInWithPopup, sendPasswordResetEmail, getRedirectResult, signInWithCredential, updateProfile, linkWithCredential, fetchSignInMethodsForEmail } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import { getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
       const firebaseConfig = {
@@ -235,16 +255,24 @@
             }
             beginNativeAttempt();
             let user;
+            let googleCred = null, googleEmail = null;
             try {
                 tkStage("Bước 1/3: đang mở đăng nhập Google…");
                 const result = await tkWithTimeout(fbAuth.signInWithGoogle({ skipNativeAuth: true }), 90000, "1/3 (mở Google)");
                 const idToken = result && result.credential && result.credential.idToken;
                 if (!idToken) throw new Error("Chưa lấy được thông tin đăng nhập Google. Hãy thử lại nhé.");
+                googleEmail = (result.user && result.user.email) || null;
                 tkStage("Bước 2/3: đã chọn tài khoản, đang xác thực…");
                 const credential = GoogleAuthProvider.credential(idToken);
+                googleCred = credential;
                 const userCredential = await tkWithTimeout(signInWithCredential(auth, credential), 30000, "2/3 (xác thực)");
                 user = userCredential.user;
             } catch (err) {
+                if (isLinkCollision(err)) {
+                    startAccountLinking((err.customData && err.customData.email) || googleEmail,
+                        googleCred || credentialFromCollision(err, 'google'), 'Google');
+                    return;
+                }
                 if (tkIsCancelError(err)) { endNativeAttempt("Bạn đã hủy đăng nhập Google — bấm lại khi cần nhé."); return; }
                 if (err && err.code === "native/timeout") { endNativeAttempt("⏳ Kẹt ở " + err.message + " Hãy thử lại nhé."); return; }
                 showLoginError(err);
@@ -269,15 +297,18 @@
             }
             beginNativeAttempt();
             let user;
+            let appleCred = null, appleEmail = null;
             try {
                 tkStage("Bước 1/3: đang mở đăng nhập Apple…");
                 const result = await tkWithTimeout(fbAuth.signInWithApple({ skipNativeAuth: true }), 90000, "1/3 (mở Apple)");
                 const idToken = result && result.credential && result.credential.idToken;
                 const nonce = result && result.credential && result.credential.nonce;
                 if (!idToken || !nonce) throw new Error("Chưa lấy được thông tin đăng nhập Apple. Hãy thử lại nhé.");
+                appleEmail = (result.user && result.user.email) || null;
                 tkStage("Bước 2/3: đã xác nhận, đang xác thực…");
                 const appleProvider = new OAuthProvider('apple.com');
                 const credential = appleProvider.credential({ idToken: idToken, rawNonce: nonce });
+                appleCred = credential;
                 const userCredential = await tkWithTimeout(signInWithCredential(auth, credential), 30000, "2/3 (xác thực)");
                 user = userCredential.user;
                 // Tên Apple chỉ trả về ở lần đăng nhập đầu (qua plugin, không nằm
@@ -288,6 +319,11 @@
                     try { await updateProfile(user, { displayName: displayName }); } catch (_) {}
                 }
             } catch (err) {
+                if (isLinkCollision(err)) {
+                    startAccountLinking((err.customData && err.customData.email) || appleEmail,
+                        appleCred || credentialFromCollision(err, 'apple'), 'Apple');
+                    return;
+                }
                 if (tkIsCancelError(err)) { endNativeAttempt("Bạn đã hủy đăng nhập Apple — bấm lại khi cần nhé."); return; }
                 if (err && err.code === "native/timeout") { endNativeAttempt("⏳ Kẹt ở " + err.message + " Hãy thử lại nhé."); return; }
                 if (err && (err.code === 'auth/operation-not-allowed' || err.code === 'auth/invalid-credential')) { showAppleError(err); return; }
@@ -482,7 +518,7 @@
             let text = err.message;
             if (err.code === 'auth/invalid-credential') text = t("err_invalid_credential");
             if (err.code === 'permission-denied' || (err.message && err.message.includes("insufficient permissions"))) text = t("err_permission");
-            if (err.code === 'auth/account-exists-with-different-credential') text = "Email này đã đăng ký bằng mật khẩu. Hãy đăng nhập bằng mật khẩu như cũ nhé.";
+            if (err.code === 'auth/account-exists-with-different-credential') text = t("link_fallback");
             msg.textContent = "❌ " + text;
             msg.style.color = "#ef4444";
             btn.disabled = false;
@@ -514,6 +550,123 @@
             setTimeout(() => location.href = "index.html", 500);
         }
 
+
+        // ===== GẮN TÀI KHOẢN (chống trùng tài khoản cùng email) =====
+        // Học viên đăng ký bằng email+mật khẩu rồi bấm đăng nhập Google/Apple
+        // cùng email: Firebase (một email một tài khoản) ném lỗi
+        // auth/account-exists-with-different-credential kèm email + credential
+        // đang chờ. Thay vì tạo tài khoản mới tinh mất Premium, ta hỏi mật khẩu
+        // của tài khoản cũ, đăng nhập vào đó rồi linkWithCredential gắn thêm
+        // cách đăng nhập Google/Apple vào CHUNG một tài khoản.
+        let pendingLink = null; // { email, credential, providerName }
+        const linkBox = document.getElementById("linkBox");
+        const linkExplain = document.getElementById("linkExplain");
+        const linkPasswordEl = document.getElementById("linkPassword");
+        const linkMsg = document.getElementById("linkMsg");
+        const linkConfirmBtn = document.getElementById("linkConfirm");
+        const linkCancelBtn = document.getElementById("linkCancel");
+
+        function isLinkCollision(err) {
+            return !!(err && err.code === 'auth/account-exists-with-different-credential');
+        }
+        function credentialFromCollision(err, kind) {
+            try {
+                return kind === 'apple'
+                    ? OAuthProvider.credentialFromError(err)
+                    : GoogleAuthProvider.credentialFromError(err);
+            } catch (_) { return null; }
+        }
+        function setAllLoginButtonsDisabled(disabled) {
+            btn.disabled = disabled;
+            const gBtn = document.getElementById("googleBtn");
+            if (gBtn) gBtn.disabled = disabled;
+            const aBtn = document.getElementById("appleBtn");
+            if (aBtn) aBtn.disabled = disabled;
+        }
+        function startAccountLinking(email, credential, providerName) {
+            setAllLoginButtonsDisabled(false);
+            if (!email || !credential) {
+                // Không lấy được email/credential để gắn -> chỉ đường đăng nhập cũ,
+                // không bao giờ hiện mã lỗi thô hay để người dùng kẹt.
+                msg.textContent = "⚠️ " + t("link_fallback");
+                msg.style.color = "#b45309";
+                if (email) { emailEl.value = email; passEl.focus(); }
+                return;
+            }
+            pendingLink = { email: email, credential: credential, providerName: providerName };
+            linkExplain.textContent = t("link_explain", { email: email, provider: providerName });
+            linkPasswordEl.value = "";
+            linkMsg.textContent = "";
+            linkConfirmBtn.disabled = false;
+            msg.textContent = "";
+            linkBox.style.display = "block";
+            linkBox.scrollIntoView({ behavior: "smooth", block: "center" });
+            setTimeout(() => linkPasswordEl.focus(), 350);
+        }
+        function hideLinkBox() {
+            linkBox.style.display = "none";
+            pendingLink = null;
+            linkPasswordEl.value = "";
+            linkMsg.textContent = "";
+        }
+        if (linkConfirmBtn) {
+            linkConfirmBtn.addEventListener("click", async () => {
+                if (!pendingLink) return;
+                const password = linkPasswordEl.value;
+                if (!password) {
+                    linkMsg.textContent = "⚠️ " + t("link_wrong_password");
+                    linkMsg.style.color = "#ef4444";
+                    linkPasswordEl.focus();
+                    return;
+                }
+                linkConfirmBtn.disabled = true;
+                linkMsg.textContent = t("link_working");
+                linkMsg.style.color = "#C8102E";
+                let user;
+                try {
+                    const userCredential = await signInWithEmailAndPassword(auth, pendingLink.email, password);
+                    user = userCredential.user;
+                } catch (err) {
+                    linkConfirmBtn.disabled = false;
+                    if (err && (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password')) {
+                        linkMsg.textContent = "❌ " + t("link_wrong_password");
+                    } else {
+                        linkMsg.textContent = "❌ " + t("link_fallback");
+                    }
+                    linkMsg.style.color = "#ef4444";
+                    return;
+                }
+                // Đã vào đúng tài khoản cũ. Gắn thêm Google/Apple; nếu credential
+                // đã thuộc một tài khoản khác (trường hợp đã lỡ tạo tài khoản trùng
+                // trước đây) thì bỏ qua bước gắn — người dùng vẫn vào đúng tài
+                // khoản có Premium, không chặn đường của họ.
+                try {
+                    await linkWithCredential(user, pendingLink.credential);
+                } catch (linkErr) {
+                    console.warn("Gắn tài khoản:", linkErr && linkErr.code);
+                }
+                hideLinkBox();
+                try {
+                    await finishLogin(user);
+                } catch (err) {
+                    showLoginError(err);
+                }
+            });
+            linkPasswordEl.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") { e.preventDefault(); linkConfirmBtn.click(); }
+            });
+        }
+        if (linkCancelBtn) {
+            linkCancelBtn.addEventListener("click", () => {
+                const email = pendingLink && pendingLink.email;
+                hideLinkBox();
+                if (email) emailEl.value = email;
+                msg.textContent = "⚠️ " + t("link_cancelled");
+                msg.style.color = "#b45309";
+                passEl.focus();
+            });
+        }
+
         loginForm.addEventListener("submit", async (e) => {
             e.preventDefault();
             const email = emailEl.value.trim();
@@ -527,6 +680,28 @@
                 const userCredential = await signInWithEmailAndPassword(auth, email, password);
                 await finishLogin(userCredential.user);
             } catch (err) {
+                // Email chỉ đăng nhập bằng Google/Apple mà gõ vào form mật khẩu:
+                // chỉ đúng nút cho họ (nếu máy chủ cho biết phương thức đăng nhập;
+                // bị ẩn vì chống dò email thì giữ nguyên thông báo cũ).
+                if (err && err.code === 'auth/invalid-credential') {
+                    try {
+                        const methods = await fetchSignInMethodsForEmail(auth, email);
+                        if (methods && methods.length && methods.indexOf('password') < 0) {
+                            if (methods.indexOf('google.com') >= 0) {
+                                msg.textContent = "⚠️ " + t("link_google_only_hint");
+                                msg.style.color = "#b45309";
+                                btn.disabled = false;
+                                return;
+                            }
+                            if (methods.indexOf('apple.com') >= 0) {
+                                msg.textContent = "⚠️ " + t("link_apple_only_hint");
+                                msg.style.color = "#b45309";
+                                btn.disabled = false;
+                                return;
+                            }
+                        }
+                    } catch (_) { /* giữ nguyên lỗi cũ */ }
+                }
                 showLoginError(err);
             }
         });
@@ -581,6 +756,10 @@
                     const result = await signInWithPopup(auth, provider);
                     await finishLogin(result.user);
                 } catch (err) {
+                    if (isLinkCollision(err)) {
+                        startAccountLinking(err.customData && err.customData.email, credentialFromCollision(err, 'google'), 'Google');
+                        return;
+                    }
                     const fallbackCodes = ['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'];
                     if (fallbackCodes.includes(err.code)) {
                         try {
@@ -660,9 +839,11 @@
             const wasAppleAttempt = sessionStorage.getItem('apple_signin_attempt') === '1';
             sessionStorage.removeItem('apple_signin_attempt');
             sessionStorage.removeItem('google_signin_attempt');
-            // Email đã có tài khoản bằng mật khẩu -> giữ thông điệp riêng, không gộp vào lỗi Apple
-            if (err && err.code === 'auth/account-exists-with-different-credential') {
-                showLoginError(err);
+            // Email đã có tài khoản bằng mật khẩu -> mở hộp gắn tài khoản
+            if (isLinkCollision(err)) {
+                startAccountLinking(err.customData && err.customData.email,
+                    credentialFromCollision(err, wasAppleAttempt ? 'apple' : 'google'),
+                    wasAppleAttempt ? 'Apple' : 'Google');
             } else if (wasAppleAttempt) {
                 showAppleError(err);
             } else {

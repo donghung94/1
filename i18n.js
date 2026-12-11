@@ -424,7 +424,18 @@
       delete_account_confirm: 'Xóa vĩnh viễn tài khoản của bạn?\nTài khoản, tiến độ học, gói Premium và dữ liệu đã lưu sẽ bị xóa hết và KHÔNG khôi phục được. Đơn hàng đã thanh toán vẫn được lưu lại để đối soát.',
       delete_account_working: 'Đang xóa tài khoản…',
       delete_account_perm_denied: 'Máy chủ từ chối xóa dữ liệu — bạn thử lại nhé. Nếu vẫn lỗi, liên hệ hỗ trợ.',
-      delete_account_failed: 'Chưa xóa được tài khoản — bạn thử lại nhé.'
+      delete_account_failed: 'Chưa xóa được tài khoản — bạn thử lại nhé.',
+      link_title: '🔗 Email này đã có tài khoản',
+      link_explain: 'Email {email} đã đăng ký bằng mật khẩu. Nhập mật khẩu của tài khoản để gắn đăng nhập {provider} vào cùng một tài khoản — giữ nguyên mã học viên và Premium của bạn.',
+      link_password_ph: 'Mật khẩu của tài khoản',
+      link_confirm: 'Gắn tài khoản & đăng nhập',
+      link_cancel: 'Để sau',
+      link_wrong_password: 'Mật khẩu chưa đúng. Hãy thử lại nhé.',
+      link_working: 'Đang gắn tài khoản…',
+      link_cancelled: 'Hãy đăng nhập bằng email + mật khẩu như cũ nhé.',
+      link_fallback: 'Email này đã đăng ký bằng mật khẩu. Hãy đăng nhập bằng mật khẩu như cũ nhé.',
+      link_google_only_hint: 'Email này đăng nhập bằng Google. Hãy bấm nút "Đăng nhập bằng Google" nhé.',
+      link_apple_only_hint: 'Email này đăng nhập bằng Apple. Hãy bấm nút "Đăng nhập bằng Apple" nhé.'
     },
     id: {
       app_tagline: 'Latihan ujian Keterampilan Khusus No. 2',
@@ -824,7 +835,18 @@
       delete_account_confirm: 'Hapus akun Anda secara permanen?\nAkun, progres belajar, paket Premium, dan data tersimpan akan dihapus semua dan TIDAK bisa dikembalikan. Pesanan yang sudah dibayar tetap disimpan untuk pencatatan.',
       delete_account_working: 'Menghapus akun…',
       delete_account_perm_denied: 'Server menolak penghapusan data — silakan coba lagi. Jika tetap gagal, hubungi dukungan.',
-      delete_account_failed: 'Akun belum bisa dihapus — silakan coba lagi.'
+      delete_account_failed: 'Akun belum bisa dihapus — silakan coba lagi.',
+      link_title: '🔗 Email ini sudah punya akun',
+      link_explain: '{email} terdaftar dengan kata sandi. Masukkan kata sandi akunmu untuk menghubungkan login {provider} ke akun yang sama — kode siswa dan Premium-mu tetap utuh.',
+      link_password_ph: 'Kata sandi akunmu',
+      link_confirm: 'Hubungkan akun & masuk',
+      link_cancel: 'Nanti saja',
+      link_wrong_password: 'Kata sandi belum benar. Coba lagi ya.',
+      link_working: 'Menghubungkan akun…',
+      link_cancelled: 'Silakan masuk dengan email + kata sandi seperti sebelumnya.',
+      link_fallback: 'Email ini terdaftar dengan kata sandi. Silakan masuk dengan kata sandimu seperti sebelumnya.',
+      link_google_only_hint: 'Email ini masuk dengan Google. Silakan ketuk tombol "Masuk dengan Google".',
+      link_apple_only_hint: 'Email ini masuk dengan Apple. Silakan ketuk tombol "Masuk dengan Apple".'
     },
     en: {
       app_tagline: 'Specified Skilled Worker No. 2 exam practice',
@@ -1224,7 +1246,18 @@
       delete_account_confirm: 'Permanently delete your account?\nYour account, learning progress, Premium plan and saved data will all be deleted and CANNOT be recovered. Paid orders are kept for accounting records.',
       delete_account_working: 'Deleting your account…',
       delete_account_perm_denied: 'The server refused to delete your data — please try again. If it keeps failing, contact support.',
-      delete_account_failed: 'Could not delete your account — please try again.'
+      delete_account_failed: 'Could not delete your account — please try again.',
+      link_title: '🔗 This email already has an account',
+      link_explain: '{email} was registered with a password. Enter your account password to link {provider} sign-in to the same account — your student code and Premium stay intact.',
+      link_password_ph: 'Your account password',
+      link_confirm: 'Link account & sign in',
+      link_cancel: 'Later',
+      link_wrong_password: 'That password is not correct. Please try again.',
+      link_working: 'Linking your account…',
+      link_cancelled: 'Please sign in with your email + password as before.',
+      link_fallback: 'This email was registered with a password. Please sign in with your password as before.',
+      link_google_only_hint: 'This email signs in with Google. Please tap the "Sign in with Google" button.',
+      link_apple_only_hint: 'This email signs in with Apple. Please tap the "Sign in with Apple" button.'
     },
     zh: {
       app_tagline: '特定技能2号考试练习',
@@ -1621,7 +1654,18 @@
       delete_account_confirm: '永久删除您的账号吗？\n您的账号、学习进度、Premium 套餐和已保存的数据将被全部删除，且无法恢复。已付款的订单仍会保留以便对账。',
       delete_account_working: '正在删除账号…',
       delete_account_perm_denied: '服务器拒绝删除数据——请重试。如果仍然出错，请联系客服。',
-      delete_account_failed: '无法删除账号——请重试。'
+      delete_account_failed: '无法删除账号——请重试。',
+      link_title: '🔗 此邮箱已有账号',
+      link_explain: '{email} 已用密码注册。请输入账号密码，将 {provider} 登录绑定到同一个账号 — 你的学员编号和 Premium 都会保留。',
+      link_password_ph: '你的账号密码',
+      link_confirm: '绑定账号并登录',
+      link_cancel: '稍后再说',
+      link_wrong_password: '密码不正确，请重试。',
+      link_working: '正在绑定账号…',
+      link_cancelled: '请像以前一样用邮箱 + 密码登录。',
+      link_fallback: '此邮箱已用密码注册。请像以前一样用密码登录。',
+      link_google_only_hint: '此邮箱使用 Google 登录。请点击"使用 Google 登录"按钮。',
+      link_apple_only_hint: '此邮箱使用 Apple 登录。请点击"使用 Apple 登录"按钮。'
     },
     tl: {
       app_tagline: 'Pagsasanay para sa exam ng Specified Skilled Worker No. 2',
@@ -2018,7 +2062,18 @@
       delete_account_confirm: 'Permanenteng burahin ang account mo?\\nAng account mo, progreso sa pag-aaral, Premium plan at na-save na datos ay buburahin lahat at HINDI na maibabalik. Itatago ang mga bayad nang order para sa mga tala ng accounting.',
       delete_account_working: 'Binubura ang account mo…',
       delete_account_perm_denied: 'Tinanggihan ng server na burahin ang datos mo — pakisubukan ulit. Kung patuloy itong mag-error, makipag-ugnayan sa support.',
-      delete_account_failed: 'Hindi mabura ang account mo — pakisubukan ulit.'
+      delete_account_failed: 'Hindi mabura ang account mo — pakisubukan ulit.',
+      link_title: '🔗 May account na ang email na ito',
+      link_explain: 'Nakarehistro ang {email} gamit ang password. Ilagay ang password ng account mo para i-link ang {provider} sign-in sa iisang account — mananatili ang student code at Premium mo.',
+      link_password_ph: 'Password ng account mo',
+      link_confirm: 'I-link ang account at mag-sign in',
+      link_cancel: 'Mamaya na lang',
+      link_wrong_password: 'Hindi tama ang password. Subukan ulit.',
+      link_working: 'Ini-link ang account…',
+      link_cancelled: 'Mag-sign in gamit ang email + password gaya ng dati.',
+      link_fallback: 'Nakarehistro ang email na ito gamit ang password. Mag-sign in gamit ang password mo gaya ng dati.',
+      link_google_only_hint: 'Google ang gamit ng email na ito sa pag-sign in. Pindutin ang "Mag-sign in gamit ang Google" button.',
+      link_apple_only_hint: 'Apple ang gamit ng email na ito sa pag-sign in. Pindutin ang "Mag-sign in gamit ang Apple" button.'
     },
     my: {
       app_tagline: 'အထူးကျွမ်းကျင်လုပ်သား အမှတ် 2 စာမေးပွဲလေ့ကျင့်ရန်',
@@ -2415,7 +2470,18 @@
       delete_account_confirm: 'သင့်အကောင့်ကို ထာဝရ ဖျက်မလား?\nသင့်အကောင့်၊ သင်ယူမှုတိုးတက်မှု၊ Premium အစီအစဉ်နှင့် သိမ်းဆည်းထားသော အချက်အလက်အားလုံးကို ဖျက်ပစ်မည်ဖြစ်ပြီး ပြန်လည်ရယူ၍ မရပါ။ ပေးချေပြီးသော အော်ဒါများကို စာရင်းအင်းမှတ်တမ်းများအတွက် ထိန်းသိမ်းထားပါသည်။',
       delete_account_working: 'သင့်အကောင့်ကို ဖျက်နေပါသည်…',
       delete_account_perm_denied: 'ဆာဗာက သင့်အချက်အလက်ကို ဖျက်ရန် ငြင်းဆိုခဲ့ပါသည် — ထပ်ကြိုးစားပါ။ ဆက်လက်မအောင်မြင်လျှင် အထောက်အပံ့ကို ဆက်သွယ်ပါ။',
-      delete_account_failed: 'သင့်အကောင့်ကို မဖျက်နိုင်ပါ — ထပ်ကြိုးစားပါ။'
+      delete_account_failed: 'သင့်အကောင့်ကို မဖျက်နိုင်ပါ — ထပ်ကြိုးစားပါ။',
+      link_title: '🔗 ဤအီးမေးလ်တွင် အကောင့်ရှိပြီးဖြစ်သည်',
+      link_explain: '{email} ကို စကားဝှက်ဖြင့် မှတ်ပုံတင်ထားပါသည်။ {provider} ဝင်ရောက်မှုကို အကောင့်တစ်ခုတည်းသို့ ချိတ်ဆက်ရန် သင့်အကောင့် စကားဝှက်ကို ထည့်ပါ — သင့်ကျောင်းသားကုဒ်နှင့် Premium အတိုင်း ကျန်ရှိမည်။',
+      link_password_ph: 'သင့်အကောင့် စကားဝှက်',
+      link_confirm: 'အကောင့်ချိတ်ဆက်ပြီး ဝင်ရောက်ရန်',
+      link_cancel: 'နောက်မှ',
+      link_wrong_password: 'စကားဝှက် မမှန်ပါ။ ထပ်ကြိုးစားပါ။',
+      link_working: 'အကောင့် ချိတ်ဆက်နေသည်…',
+      link_cancelled: 'ယခင်ကဲ့သို့ အီးမေးလ် + စကားဝှက်ဖြင့် ဝင်ရောက်ပါ။',
+      link_fallback: 'ဤအီးမေးလ်ကို စကားဝှက်ဖြင့် မှတ်ပုံတင်ထားပါသည်။ ယခင်ကဲ့သို့ စကားဝှက်ဖြင့် ဝင်ရောက်ပါ။',
+      link_google_only_hint: 'ဤအီးမေးလ်သည် Google ဖြင့် ဝင်ရောက်ပါသည်။ "Google ဖြင့် ဝင်ရောက်ရန်" ခလုတ်ကို နှိပ်ပါ။',
+      link_apple_only_hint: 'ဤအီးမေးလ်သည် Apple ဖြင့် ဝင်ရောက်ပါသည်။ "Apple ဖြင့် ဝင်ရောက်ရန်" ခလုတ်ကို နှိပ်ပါ။'
     },
     ne: {
       app_tagline: 'विशिष्ट दक्ष कामदार नं. 2 परीक्षा अभ्यास',
@@ -2812,7 +2878,18 @@
       delete_account_confirm: 'आफ्नो खाता स्थायी रूपमा मेटाउने हो?\nतपाईंको खाता, सिकाइ प्रगति, Premium योजना र बचत गरिएका डेटा सबै मेटिनेछन् र पुनः प्राप्त गर्न सकिँदैन। भुक्तानी गरिएका अर्डर लेखा अभिलेखका लागि राखिन्छन्।',
       delete_account_working: 'तपाईंको खाता मेटाउँदै…',
       delete_account_perm_denied: 'सर्भरले तपाईंको डेटा मेटाउन अस्वीकार गर्‍यो — कृपया फेरि प्रयास गर्नुहोस्। असफल भइरहे सहयोगलाई सम्पर्क गर्नुहोस्।',
-      delete_account_failed: 'तपाईंको खाता मेटाउन सकिएन — कृपया फेरि प्रयास गर्नुहोस्।'
+      delete_account_failed: 'तपाईंको खाता मेटाउन सकिएन — कृपया फेरि प्रयास गर्नुहोस्।',
+      link_title: '🔗 यो इमेलमा पहिले नै खाता छ',
+      link_explain: '{email} पासवर्डबाट दर्ता गरिएको थियो। {provider} लगइनलाई एउटै खातामा जोड्न आफ्नो खाताको पासवर्ड हाल्नुहोस् — तपाईंको विद्यार्थी कोड र Premium जस्ताको तस्तै रहनेछ।',
+      link_password_ph: 'तपाईंको खाताको पासवर्ड',
+      link_confirm: 'खाता जोडेर लगइन गर्नुहोस्',
+      link_cancel: 'पछि',
+      link_wrong_password: 'पासवर्ड मिलेन। फेरि प्रयास गर्नुहोस्।',
+      link_working: 'खाता जोडिँदैछ…',
+      link_cancelled: 'पहिले जस्तै इमेल + पासवर्डबाट लगइन गर्नुहोस्।',
+      link_fallback: 'यो इमेल पासवर्डबाट दर्ता गरिएको थियो। पहिले जस्तै पासवर्डबाट लगइन गर्नुहोस्।',
+      link_google_only_hint: 'यो इमेल Google बाट लगइन हुन्छ। "Google बाट लगइन गर्नुहोस्" बटन थिच्नुहोस्।',
+      link_apple_only_hint: 'यो इमेल Apple बाट लगइन हुन्छ। "Apple बाट लगइन गर्नुहोस्" बटन थिच्नुहोस्।'
     },
     km: {
       app_tagline: 'អនុវត្តប្រឡងជំនាញពិសេសលេខ 2',
@@ -3209,7 +3286,18 @@
       delete_account_confirm: 'លុបគណនីរបស់អ្នកជារៀងរហូត?\nគណនី វឌ្ឍនភាពសិក្សា កញ្ចប់ Premium និងទិន្នន័យដែលបានរក្សាទុក នឹងត្រូវបានលុបទាំងអស់ ហើយមិនអាចស្ដារវិញបានទេ។ ការបញ្ជាទិញដែលបានទូទាត់រួច នៅតែត្រូវបានរក្សាទុកសម្រាប់ការផ្ទៀងផ្ទាត់។',
       delete_account_working: 'កំពុងលុបគណនី…',
       delete_account_perm_denied: 'ម៉ាស៊ីនមេបានបដិសេធការលុបទិន្នន័យ — សូមសាកល្បងម្ដងទៀតណា។ បើនៅតែមានបញ្ហា សូមទាក់ទងផ្នែកជំនួយ។',
-      delete_account_failed: 'មិនទាន់អាចលុបគណនីបានទេ — សូមសាកល្បងម្ដងទៀតណា។'
+      delete_account_failed: 'មិនទាន់អាចលុបគណនីបានទេ — សូមសាកល្បងម្ដងទៀតណា។',
+      link_title: '🔗 អ៊ីមែលនេះមានគណនីរួចហើយ',
+      link_explain: '{email} បានចុះឈ្មោះដោយពាក្យសម្ងាត់។ បញ្ចូលពាក្យសម្ងាត់គណនីរបស់អ្នក ដើម្បីភ្ជាប់ការចូល {provider} ទៅគណនីតែមួយ — លេខកូដសិស្ស និង Premium របស់អ្នកនៅដដែល។',
+      link_password_ph: 'ពាក្យសម្ងាត់គណនីរបស់អ្នក',
+      link_confirm: 'ភ្ជាប់គណនី និងចូលប្រើ',
+      link_cancel: 'ពេលក្រោយ',
+      link_wrong_password: 'ពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ។ សូមព្យាយាមម្ដងទៀត។',
+      link_working: 'កំពុងភ្ជាប់គណនី…',
+      link_cancelled: 'សូមចូលប្រើដោយអ៊ីមែល + ពាក្យសម្ងាត់ដូចមុន។',
+      link_fallback: 'អ៊ីមែលនេះបានចុះឈ្មោះដោយពាក្យសម្ងាត់។ សូមចូលប្រើដោយពាក្យសម្ងាត់ដូចមុន។',
+      link_google_only_hint: 'អ៊ីមែលនេះចូលប្រើដោយ Google។ សូមចុចប៊ូតុង "ចូលប្រើដោយ Google"។',
+      link_apple_only_hint: 'អ៊ីមែលនេះចូលប្រើដោយ Apple។ សូមចុចប៊ូតុង "ចូលប្រើដោយ Apple"។'
     }
   };
 

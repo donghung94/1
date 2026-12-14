@@ -562,3 +562,29 @@ body.paper .p-more-tile:active .p-tile-ico{transform:scale(1.18) rotate(-5deg)}
   body.paper .p-pressed{transform:none!important;filter:none}
   .p-ripple{display:none}
 }
+
+/* ===== Round 5 (2026-12-14): Thực phẩm giấy chibi. UI only. ===== */
+body.paper .ind-tab{background:var(--p-card);border:2px solid var(--p-border);color:var(--p-muted);
+  border-radius:14px;box-shadow:2px 2px 0 var(--p-border)}
+body.paper .ind-tab.active{background:var(--p-green);color:#fff;border-color:var(--p-green);
+  box-shadow:0 3px 0 #1B5E20}
+body.paper .mat-card{background:var(--p-card);border:2px solid var(--p-border);border-radius:18px;
+  color:var(--p-ink);box-shadow:2px 3px 0 var(--p-border)}
+body.paper .mat-card small{color:var(--p-muted)}
+body.paper .board-section-title{color:var(--p-ink)}
+body.paper .vf-search{border:2px solid var(--p-border);border-radius:14px;background:var(--p-card)}
+body.paper .vf-chapter{background:var(--p-card);border:2px solid var(--p-border);border-radius:18px;
+  box-shadow:2px 3px 0 var(--p-border)}
+body.paper .vf-chapter summary{color:var(--p-ink)}
+body.paper .vf-chapter summary .vf-count{color:var(--p-green)}
+body.paper .vf-row{border-top:1.5px dashed var(--p-border)}
+body.paper .vf-term{color:var(--p-ink)}
+body.paper .vf-mean{color:var(--p-ink)}
+body.paper .vf-more{background:var(--p-soft);color:var(--p-green)}
+body.paper .vf-progress{color:var(--p-green)}
+body.paper .v-mode,body.paper .v-chip{border:2px solid var(--p-border);background:var(--p-card);color:var(--p-muted)}
+body.paper .v-mode.on,body.paper .v-chip.on{background:var(--p-green);color:#fff;border-color:var(--p-green)}
+body.paper .fc-btn{border-radius:16px;box-shadow:0 4px 0 var(--p-border)}
+body.paper .fc-btn.known{background:var(--p-green);color:#fff;box-shadow:0 4px 0 #1B5E20}
+body.paper .fc-btn.unknown{background:#FFEBEE;color:#C62828;border:2px solid var(--p-red-b);box-shadow:0 4px 0 var(--p-red-b)}
+body.paper #practice-card-food h2{color:var(--p-green-h)}

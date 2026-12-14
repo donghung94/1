@@ -17,13 +17,8 @@
 
 <body class="mono">
 <script>
-  // Giấy chibi chỉ cho đề Xây dựng (+ sổ câu sai XD); đề Thực phẩm giữ giao diện cũ.
-  (function(){ try{
-    var q=new URLSearchParams(location.search);
-    var pr=q.get('practice')||'';
-    var isFood=/^food_/.test(pr)||(q.get('wrong')==='1'&&q.get('ind')==='tp');
-    if(!isFood) document.body.classList.add('paper');
-  }catch(e){} })();
+  // Giấy chibi cho cả Xây dựng + Thực phẩm (anh chốt 2026-12-14).
+  (function(){ try{ document.body.classList.add('paper'); }catch(e){} })();
 </script>
 <script type="module">
     import { auth, db } from "./firebase.js";

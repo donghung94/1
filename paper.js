@@ -34,14 +34,26 @@
     '<circle cx="60" cy="24" r="6" fill="#43A047"/><text x="60" y="28" text-anchor="middle" font-size="9" font-weight="bold" fill="#fff">特</text>' +
   '</svg>';
 
-  function mascotHTML(size) {
-    return '<span class="p-mascot" style="width:' + size + 'px;height:' + size + 'px">' + MASCOT + '</span>';
+
+  // Food variant: same chibi, chef hat + apron + tray (Thực phẩm).
+  var CHEF = MASCOT
+    .replace('<path d="M34 34 Q36 12 60 11 Q84 12 86 34 Z" fill="#FDD835"/>',
+             '<circle cx="44" cy="20" r="11" fill="#FFFDF6" stroke="#C9D9A8" stroke-width="2"/><circle cx="60" cy="14" r="13" fill="#FFFDF6" stroke="#C9D9A8" stroke-width="2"/><circle cx="76" cy="20" r="11" fill="#FFFDF6" stroke="#C9D9A8" stroke-width="2"/>')
+    .replace('<rect x="55" y="6" width="10" height="12" rx="4" fill="#F9A825"/>','')
+    .replace('<rect x="30" y="32" width="60" height="7" rx="3.5" fill="#F9A825"/>',
+             '<rect x="36" y="30" width="48" height="8" rx="4" fill="#FFFDF6" stroke="#C9D9A8" stroke-width="2"/>')
+    .replace('<circle cx="60" cy="24" r="6" fill="#43A047"/><text x="60" y="28" text-anchor="middle" font-size="9" font-weight="bold" fill="#fff">特</text>','')
+    .replace('fill="#43A047"/>','fill="#FB8C00"/>',1);
+
+  function mascotHTML(size, chef) {
+    return '<span class="p-mascot" style="width:' + size + 'px;height:' + size + 'px">' + (chef ? CHEF : MASCOT) + '</span>';
   }
   function mountMascots(root) {
     (root || document).querySelectorAll('[data-p-mascot]').forEach(function (el) {
       if (el.dataset.pDone) return;
       el.dataset.pDone = '1';
-      el.innerHTML = mascotHTML(parseInt(el.getAttribute('data-p-mascot'), 10) || 72);
+      var v = el.getAttribute('data-p-mascot') || '';
+      el.innerHTML = mascotHTML(parseInt(v.replace('chef',''), 10) || 72, v.indexOf('chef') === 0);
     });
   }
 

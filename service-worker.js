@@ -1,7 +1,7 @@
-const CACHE_NAME = 'dh-quiz-v31';
+const CACHE_NAME = 'dh-quiz-v32';
 self.addEventListener('install', e=>{
   e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll([
-    './index.html','./index-food.html','./index-xay-dung.html','./exam.html','./style.css','./paper.css','./paper.js','./exam.js','./questions.js','./manifest.json','./icon-192.png','./icon-512.png','./login.html','./i18n.js','./language.html','./premium.html','./dang-ky.html','./tu-vung.html','./vocab-data.js','./vocab-food.html','./vocab-food.js','./my-questions.html','./guide.html','./prometric.html'
+    './index.html','./index-food.html','./index-xay-dung.html','./exam.html','./style.css','./paper.css','./paper.js','./exam.js','./answer-vi.js','./questions.js','./manifest.json','./icon-192.png','./icon-512.png','./login.html','./i18n.js','./language.html','./premium.html','./dang-ky.html','./tu-vung.html','./vocab-data.js','./vocab-food.html','./vocab-food.js','./my-questions.html','./guide.html','./prometric.html'
   ])).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate', e=>{

@@ -11,7 +11,8 @@
     if (!q) return { text: "", translated: false };
     if (LANG === 'id' && q.vi_id) return { text: q.vi_id, translated: true };
     if (LANG === 'en' && q.vi_en) return { text: q.vi_en, translated: true };
-    return { text: q.vi || "", translated: false };
+    const fix = (window.QUESTION_VI_FIX || {})[q.q];
+    return { text: fix || q.vi || "", translated: false };
   }
   function pickTip(q) {
     if (!q) return "";
@@ -621,10 +622,14 @@
   // đáp án thì hiện nghĩa đầy đủ, khớp một thuật ngữ trong đáp án thì hiện
   // nghĩa của thuật ngữ đó.
   function stripForGloss(txt) {
-    return String(txt || '').replace(/^\s*\d+\s*[.．、)]\s*/, '')
+    return String(txt || '').replace(/^\s*[1-4]\s*[．、)]\s*/, '').replace(/^\s*[1-4]\.(?!\d)\s*/, '')
       .replace(/[（(][^）)]*[）)]/g, '').replace(/\s+/g, '').trim();
   }
   function answerGloss(q, opText) {
+    // Dữ liệu dịch từng đáp án (answer-vi.js) — đủ 100% đáp án; phần Từ vựng
+    // chỉ còn là dự phòng cho câu học viên tự thêm (Bộ câu của tôi).
+    const direct = (window.ANSWER_VI || {})[stripForGloss(opText)];
+    if (direct) return direct;
     const parts = splitVocab(pickExplain(q));
     if (!parts.vocab) return "";
     const vocab = {};
@@ -861,8 +866,8 @@
           ${q.hira?`<div class="hira">${q.hira}</div>`:""}
           ${q.img?`<div class="q-img"><img src="${q.img}" style="max-width:100%;border:1px solid #ccc;border-radius:8px;margin:8px 0;"></div>`:""}
           ${paperToggles().translate && viPick.text ? `<div class="p-q-vi">🌐 ${viPick.text}</div>` : ""}
-          <div class="p-answer-line yours"><span style="font-weight:800;color:#C62828">✕ ${t("label_you_chose")}</span><span>${picked!==null?String(q.options[picked].text).replace(/^\s*\d+\s*[.．、)]\s*/,''):t("label_not_chosen")}</span></div>
-          <div class="p-answer-line right"><span style="font-weight:800;color:#2E7D32">✓ ${t("label_correct_answer")}</span><span>${String(right.text).replace(/^\s*\d+\s*[.．、)]\s*/,'')}</span></div>
+          <div class="p-answer-line yours"><span style="font-weight:800;color:#C62828">✕ ${t("label_you_chose")}</span><span>${picked!==null?String(q.options[picked].text).replace(/^\s*\d+\s*[.．、)]\s*/,'') + (paperToggles().translate && answerGloss(q, q.options[picked].text) ? `<span class="p-opt-vi"> · ${answerGloss(q, q.options[picked].text)}</span>` : ""):t("label_not_chosen")}</span></div>
+          <div class="p-answer-line right"><span style="font-weight:800;color:#2E7D32">✓ ${t("label_correct_answer")}</span><span>${String(right.text).replace(/^\s*\d+\s*[.．、)]\s*/,'')}${paperToggles().translate && answerGloss(q, right.text) ? `<span class="p-opt-vi"> · ${answerGloss(q, right.text)}</span>` : ""}</span></div>
           ${paperExplainHTML(q)}
         </div>
       `;

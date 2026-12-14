@@ -8,10 +8,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Tokutei Gino</title>
   <link rel="icon" href="icon-192.png">
-  <meta name="theme-color" content="#F4F4F1">
+  <meta name="theme-color" content="#F4F8EC">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="paper.css">
+  <script src="paper.js"></script>
   <script src="i18n.js"></script>
 
   <script>
@@ -26,7 +28,7 @@
   <script type="module" src="firebase.js"></script>
 </head>
 
-<body class="mono">
+<body class="mono paper">
 
 <script type="module">
     import { auth, logout, db } from "./firebase.js";
@@ -72,6 +74,7 @@
             span.textContent = label;
             link.appendChild(span);
         });
+        if (window.__paperHomeUpdate) window.__paperHomeUpdate(rawProgress);
     }
 
     // ===== Số câu trong SỔ CÂU SAI — hiển thị trên nút 📕 Sổ câu sai =====
@@ -89,6 +92,7 @@
             });
         }
         el.textContent = t('deck_count_unit', { n });
+        document.querySelectorAll('.p-deck-count-num').forEach(function(x){ x.textContent = n > 0 ? String(n) : ''; x.id = x.id || ''; x.style.cssText = n>0 ? 'position:absolute;top:-9px;right:-6px;background:#FFEBEE;border:1.5px dashed #EF9A9A;color:#C62828;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px' : 'display:none'; });
     }
 
     // ===== BẢNG THÔNG BÁO KHÓA NHÓM (3 ngôn ngữ qua i18n) =====
@@ -424,7 +428,7 @@
     <div class="hero-logo"><img src="icon-192.png" alt="H"></div>
     <div class="hero-titles">
       <div class="hero-eyebrow">TOKUTEI GINO 2 • XÂY DỰNG</div>
-      <div class="hero-brand">Tokutei Gino</div>
+      <div class="hero-brand">Tokutei <span class="p-brand-accent">Gino</span> ✏️</div>
       <div class="hero-tagline" data-i18n="hero_tagline">Luyện đề cấp tốc — bám sát kỳ thi thật</div>
     </div>
   </div>
@@ -435,6 +439,25 @@
       <strong id="user-display-name">Học viên</strong>
     </div>
     <span id="user-status-chip" class="status-chip"></span>
+    <div class="p-greet-extra">
+      <div class="p-greet-row">
+        <div class="p-greet-main">
+          <div style="font-size:13px;color:#7A8B57" data-i18n="p_encourage">Cố gắng thêm một xíu nữa nhé!</div>
+          <div class="p-progress-label p-progress-text"></div>
+          <div class="p-progress"><div class="p-progress-fill"></div></div>
+        </div>
+        <div class="p-mascot-box">
+          <div data-p-mascot="72"></div>
+          <div class="p-mascot-jp">特定技能2号</div>
+          <div class="p-mascot-sub">がんばろう！</div>
+        </div>
+      </div>
+      <div class="p-chips">
+        <div class="p-chip p-streak-chip">🔥 0</div>
+        <div class="p-chip p-today-chip">✅ 0</div>
+      </div>
+      <button type="button" class="p-big-btn p-history-btn" data-i18n="p_view_history">📖 Xem lịch sử</button>
+    </div>
   </div>
   <!-- 👋 KHỐI KHÁCH: chỉ hiện khi CHƯA đăng nhập (script chính bật lên ở nhánh khách);
        người đã đăng nhập thấy thẻ chào cá nhân ở trên, khối này luôn ẩn -->
@@ -453,6 +476,25 @@
     <div class="guest-cta-btns">
       <a href="login.html" class="guest-btn-login" data-i18n="btn_login">Đăng nhập</a>
       <!-- Nút Đăng ký ĐÃ BỎ: tài khoản mới chỉ tạo qua đăng nhập Google/Apple ở trang login -->
+    </div>
+    <div class="p-greet-extra">
+      <div class="p-greet-row">
+        <div class="p-greet-main">
+          <div style="font-size:13px;color:#7A8B57" data-i18n="p_encourage">Cố gắng thêm một xíu nữa nhé!</div>
+          <div class="p-progress-label p-progress-text"></div>
+          <div class="p-progress"><div class="p-progress-fill"></div></div>
+        </div>
+        <div class="p-mascot-box">
+          <div data-p-mascot="72"></div>
+          <div class="p-mascot-jp">特定技能2号</div>
+          <div class="p-mascot-sub">がんばろう！</div>
+        </div>
+      </div>
+      <div class="p-chips">
+        <div class="p-chip p-streak-chip">🔥 0</div>
+        <div class="p-chip p-today-chip">✅ 0</div>
+      </div>
+      <button type="button" class="p-big-btn p-history-btn" data-i18n="p_view_history">📖 Xem lịch sử</button>
     </div>
   </div>
   <a href="index.html?change=1" class="lang-switch" data-i18n="lang_switch">🌐 Ngôn ngữ</a>
@@ -502,7 +544,7 @@
     })();
   </script>
   <!-- 📱 Nút tải app iOS cố định (anh bổ sung 2026-12-11) -->
-  <a href="https://apps.apple.com/app/tokutei-gino/id6838739442" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:8px;background:#C8102E;color:#fff;font-weight:800;font-size:15px;text-decoration:none;border-radius:12px;padding:13px 16px;margin:10px 0 4px;box-shadow:0 3px 10px rgba(20,16,10,.12)">📱 Tải app iOS — Tokutei Gino trên App Store</a>
+  <a href="https://apps.apple.com/app/tokutei-gino/id6838739442" target="_blank" rel="noopener" class="p-ios-btn" style="display:flex;align-items:center;justify-content:center;gap:8px;background:#C8102E;color:#fff;font-weight:800;font-size:15px;text-decoration:none;border-radius:12px;padding:13px 16px;margin:10px 0 4px;box-shadow:0 3px 10px rgba(20,16,10,.12)">📱 Tải app iOS — Tokutei Gino trên App Store</a>
   <!-- 🛠️ Nút Bảng điều khiển Admin — chỉ hiện khi role === 'admin' (mặc định ẩn;
        script chính của trang chỉ bật lên sau khi kiểm tra Firestore users/{uid}.role).
        Toàn bộ dashboard nằm ở trang riêng dashboard.html -->
@@ -529,13 +571,48 @@
     })();
   </script>
 
+
+  <!-- 🎯 GIẤY CHIBI: chọn chức năng + lịch sử + học thêm (anh chốt 2026-12-14) -->
+  <div id="p-home-sections">
+    <div class="p-section-title" data-i18n="p_choose_func">🎯 Chọn chức năng</div>
+    <div class="p-tiles p-anim">
+      <button type="button" class="p-tile" data-p-open="theory">
+        <span class="p-tile-ico">📘</span>
+        <span class="p-tile-name" data-i18n="p_theory">Đề lý thuyết</span>
+        <span class="p-tile-sub" data-i18n="p_theory_sub">9 bộ · 244 câu</span>
+      </button>
+      <button type="button" class="p-tile" data-p-open="practice">
+        <span class="p-tile-ico">📝</span>
+        <span class="p-tile-name" data-i18n="p_practice">Đề thực hành</span>
+        <span class="p-tile-sub" id="p-practice-sub"></span>
+      </button>
+      <a class="p-tile" href="prometric.html?set=randomExam">
+        <span class="p-tile-ico">📋</span>
+        <span class="p-tile-name" data-i18n="p_mock">Thi thử</span>
+        <span class="p-tile-sub" data-i18n="p_mock_sub">Prometric</span>
+      </a>
+    </div>
+    <div class="p-section-title"><span data-i18n="p_history_title">🕘 Lịch sử luyện đề</span><button type="button" class="p-see-all" id="p-see-all" data-i18n="p_see_all">Xem tất cả ›</button></div>
+    <div class="p-hist-card p-anim" id="p-history-card"></div>
+    <div class="p-section-title" data-i18n="p_learn_more">🎒 Học thêm</div>
+    <div class="p-more-row p-anim">
+      <a class="p-more-tile" href="tu-vung.html"><span class="p-tile-ico">🗂️</span><span class="p-tile-name" data-i18n="p_vocab_short">Từ vựng</span></a>
+      <a class="p-more-tile" href="exam.html?wrong=1&ind=xd"><span class="p-tile-ico">📕</span><span class="p-tile-name" data-i18n="p_deck_short">Sổ câu sai</span><span class="p-deck-count-num"></span></a>
+      <a class="p-more-tile" href="my-questions.html"><span class="p-tile-ico">✏️</span><span class="p-tile-name" data-i18n="p_mine_short">Bộ câu của tôi</span></a>
+    </div>
+  </div>
+  <div id="p-list-head" class="p-list-head" style="display:none">
+    <button type="button" class="p-back" id="p-list-back" aria-label="Back">‹</button>
+    <div class="p-list-title" id="p-list-title"></div>
+    <div style="width:36px"></div>
+  </div>
   <div id="promo-section" class="promo-banner" style="display: none;">
     <div class="promo-content">
         <!-- ============================
      code thông báo giá khóa học
 ============================ -->
         <a href="premium.html?ind=xd"
-                style="display:block; text-align:center; background: #C8102E; color: white; border: none; padding: 8px 15px; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; text-decoration: none; box-sizing: border-box;" data-i18n="btn_unlock_now">
+                style="display:block; text-align:center; background: #2E7D32; color: white; border: none; padding: 8px 15px; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; text-decoration: none; box-sizing: border-box;" data-i18n="btn_unlock_now">
             Mở khóa toàn bộ ngay
         </a>
         <p style="margin: 10px 0 0 0; font-size: 13px; color: #5A5A55; text-align: center;" data-i18n="free_limit_note">Tài khoản miễn phí: làm được 5 câu mỗi đề. Nâng cấp Premium để làm trọn bộ đề.</p>
@@ -661,7 +738,7 @@
     })();
   </script>
 
-  <div class="card">
+  <div class="card p-set-card" data-p-list="theory">
     <h2 data-i18n="theory_title">Chọn đề thi lý thuyết chung</h2>
     <ul id="exam-list" class="exam-list">
       <li><a href="exam.html?set=1" data-i18n-html="set_1_html">Lý thuyết chung – (問1〜問30)</a></li>
@@ -683,7 +760,7 @@
  <!-- ========================= -->
   <!-- ✅ KHU ĐỀ THỰC HÀNH NHÓM 1 -->
   <!-- ========================= -->
-  <div class="card" id="practice-card-g1">
+  <div class="card p-set-card" data-p-list="practice" id="practice-card-g1">
     <h2 data-i18n="practice_g1">🧰 Đề thực hành nhóm 1</h2>
     <ul class="exam-list">
       <li><a href="exam.html?practice=g1_1" data-i18n-html="prac_1_1_html">Thực hành nhóm 1 – (問1〜問30)</a></li>
@@ -696,7 +773,7 @@
   <!-- ========================= -->
   <!-- ✅ KHU ĐỀ THỰC HÀNH NHÓM 2 -->
   <!-- ========================= -->
-  <div class="card" id="practice-card-g2">
+  <div class="card p-set-card" data-p-list="practice" id="practice-card-g2">
     <h2 data-i18n="practice_g2">🧰 Đề thực hành nhóm 2</h2>
     <ul class="exam-list">
       <li><a href="exam.html?practice=g2_1" data-i18n-html="prac_2_1_html">Thực hành nhóm 2 – (問1〜問30)</a></li>
@@ -708,7 +785,7 @@
   </div>
     <!-- ✅ KHU ĐỀ THỰC HÀNH NHÓM 3 -->
   <!-- ========================= -->
-  <div class="card" id="practice-card-g3">
+  <div class="card p-set-card" data-p-list="practice" id="practice-card-g3">
     <h2 data-i18n="practice_g3">🧰 Đề thực hành nhóm 3</h2>
     <ul class="exam-list">
        <a href="exam.html?practice=g3_6" data-i18n-html="prac_3_6_html">Thực hành nhóm 3 – (đề tinh gọn mới nhất 1)</a>
@@ -1027,6 +1104,210 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', gate);
     else gate();
   })();
+</script>
+
+<script>
+/* ===== GIẤY CHIBI trang chủ Xây dựng (anh chốt 2026-12-14) =====
+   Tiles -> trang danh sách đề (thẻ đề cũ), lịch sử + streak + tiến độ
+   đọc từ exam_progress (history/activity do exam.js ghi). */
+(function () {
+  var group = null;
+  try { group = localStorage.getItem('app_group'); } catch (e) {}
+  var sub = document.getElementById('p-practice-sub');
+  if (sub) sub.textContent = (window.t && group && group !== 'food') ? t('p_practice_sub', { g: group }) : '';
+  if (window.Paper) Paper.mountMascots();
+
+  var homeSections = document.getElementById('p-home-sections');
+  var listHead = document.getElementById('p-list-head');
+  var listTitle = document.getElementById('p-list-title');
+  var setCards = Array.prototype.slice.call(document.querySelectorAll('.p-set-card'));
+  var hideOnList = ['promo-section', 'announcement-banner'];
+  function showHome() {
+    setCards.forEach(function (c) { c.classList.add('p-off'); });
+    if (listHead) listHead.style.display = 'none';
+    if (homeSections) homeSections.style.display = '';
+    hideOnList.forEach(function (id) { var el = document.getElementById(id); if (el && el.dataset.pWas) el.style.display = el.dataset.pWas; });
+    document.querySelectorAll('.guide-btn,.deck-btn').forEach(function (el) { el.style.display = ''; });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function showList(kind) {
+    if (homeSections) homeSections.style.display = 'none';
+    hideOnList.forEach(function (id) { var el = document.getElementById(id); if (el) { el.dataset.pWas = el.style.display; el.style.display = 'none'; } });
+    document.querySelectorAll('.guide-btn,.deck-btn').forEach(function (el) { el.style.display = 'none'; });
+    setCards.forEach(function (c) {
+      var show = c.getAttribute('data-p-list') === kind;
+      // Thẻ thực hành nhóm khác bị script chính ẩn bằng inline display:none
+      // (học viên đã có nhóm) — tôn trọng, không hiện lại.
+      if (show && c.style.display === 'none') show = false;
+      c.classList.toggle('p-off', !show);
+      if (show) { c.classList.remove('p-anim'); void c.offsetWidth; c.classList.add('p-anim'); }
+    });
+    if (listTitle && window.t) {
+      listTitle.textContent = kind === 'theory' ? t('p_list_theory_title')
+        : t('p_list_practice_title', { g: group || '' });
+    }
+    if (listHead) listHead.style.display = 'flex';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  document.querySelectorAll('[data-p-open]').forEach(function (b) {
+    b.addEventListener('click', function () { showList(b.getAttribute('data-p-open')); });
+  });
+  var back = document.getElementById('p-list-back');
+  if (back) back.addEventListener('click', showHome);
+  // Mặc định: trang chủ (tiles), thẻ đề ẩn tới khi bấm tile.
+  setCards.forEach(function (c) { c.classList.add('p-off'); });
+
+  // Trang trí thẻ đề: icon + thanh trạng thái từ bestScore
+  function decorateSets(sets) {
+    document.querySelectorAll('.exam-list a').forEach(function (a) {
+      if (a.dataset.pDone) return;
+      var href = a.getAttribute('href') || '';
+      if (href.indexOf('exam.html') < 0) return;
+      a.dataset.pDone = '1';
+      var ico = document.createElement('span');
+      ico.className = 'p-set-ico';
+      ico.textContent = href.indexOf('practice=') >= 0 ? '📝' : '📘';
+      a.insertBefore(ico, a.firstChild);
+      var bar = document.createElement('span'); bar.className = 'p-set-bar';
+      var fill = document.createElement('span'); fill.className = 'p-set-fill';
+      bar.appendChild(fill); a.appendChild(bar);
+      var st = document.createElement('span'); st.className = 'p-set-status';
+      a.appendChild(st);
+      a._pFill = fill; a._pStatus = st;
+    });
+    document.querySelectorAll('.exam-list a').forEach(function (a) {
+      if (!a._pFill) return;
+      var href = a.getAttribute('href') || '';
+      var key = null;
+      try {
+        var u = new URL(href, location.origin);
+        if (u.searchParams.get('set')) key = 'set_' + u.searchParams.get('set');
+        else if (u.searchParams.get('practice')) key = 'practice_' + u.searchParams.get('practice');
+      } catch (e) {}
+      var rec = key && sets ? sets[key] : null;
+      if (rec && rec.completed && rec.bestTotal) {
+        var pct = Math.round(rec.bestScore / rec.bestTotal * 100);
+        var pass = pct >= 60;
+        a._pFill.style.width = pct + '%';
+        a._pFill.style.background = pass ? '#43A047' : '#F9A825';
+        a._pStatus.textContent = window.t ? t(pass ? 'p_set_pass' : 'p_set_fail', { a: rec.bestScore, b: rec.bestTotal }) : '';
+        a._pStatus.style.color = pass ? '#2E7D32' : '#F59E0B';
+      } else if (rec && rec.answers && Object.keys(rec.answers).length) {
+        var total = rec.totalQ || 0;
+        var done = Object.keys(rec.answers).length;
+        a._pFill.style.width = (total ? Math.round(done / total * 100) : 0) + '%';
+        a._pFill.style.background = '#F9A825';
+        a._pStatus.textContent = window.t ? t('progress_in_progress', { x: rec.lastPos || done, y: total || '?' }) : '';
+        a._pStatus.style.color = '#F59E0B';
+      } else {
+        a._pFill.style.width = '0%';
+        a._pStatus.textContent = window.t ? t('p_set_new') : '';
+        a._pStatus.style.color = '#7A8B57';
+      }
+    });
+  }
+
+  function fmtWhen(ts) {
+    try {
+      var d = new Date(ts), now = new Date();
+      var sameDay = d.toDateString() === now.toDateString();
+      var y = new Date(now); y.setDate(now.getDate() - 1);
+      var hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      if (sameDay) return hh;
+      if (d.toDateString() === y.toDateString()) return hh + ' · ' + d.getDate() + '/' + (d.getMonth() + 1);
+      return d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + hh;
+    } catch (e) { return ''; }
+  }
+  var histExpanded = false;
+  var lastHist = [];
+  function renderHistory(hist) {
+    lastHist = hist || [];
+    var card = document.getElementById('p-history-card');
+    if (!card) return;
+    if (!lastHist.length) {
+      card.innerHTML = '<div class="p-hist-empty">' + (window.t ? t('p_hist_empty') : '') + '</div>';
+      return;
+    }
+    var show = histExpanded ? lastHist.slice(0, 20) : lastHist.slice(0, 1);
+    card.innerHTML = show.map(function (h) {
+      var pass = h.total && (h.score / h.total >= 0.6);
+      var kind = window.t ? t(h.kind === 'practice' ? 'p_hist_practice' : h.kind === 'mock' ? 'p_hist_mock' : 'p_hist_theory') : '';
+      return '<div class="p-hist-item">' +
+        '<div style="display:flex;gap:12px;align-items:center;min-width:0">' +
+          '<div class="p-hist-ico">' + (h.kind === 'practice' ? '📝' : h.kind === 'mock' ? '📋' : '📘') + '</div>' +
+          '<div><div class="p-hist-kind">' + kind + '</div>' +
+          '<div class="p-hist-name"></div>' +
+          '<div class="p-hist-when">' + fmtWhen(h.at) + ' · ' + (window.t ? t(pass ? 'p_pass' : 'p_fail') : '') + '</div></div>' +
+        '</div>' +
+        '<div class="p-hist-score ' + (pass ? 'pass' : 'fail') + '">' + h.score + '/' + h.total + '</div>' +
+      '</div>';
+    }).join('');
+    // Tên đề đặt bằng textContent (không chạy HTML từ dữ liệu)
+    card.querySelectorAll('.p-hist-name').forEach(function (el, i) { el.textContent = show[i].name || ''; });
+  }
+  function expandHistory() {
+    histExpanded = true;
+    renderHistory(lastHist);
+    var card = document.getElementById('p-history-card');
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  var seeAll = document.getElementById('p-see-all');
+  if (seeAll) seeAll.addEventListener('click', expandHistory);
+  document.querySelectorAll('.p-history-btn').forEach(function (b) { b.addEventListener('click', expandHistory); });
+
+  window.__paperHomeUpdate = function (raw) {
+    var prog = (raw && typeof raw === 'object') ? raw : {};
+    var sets = (prog.sets && typeof prog.sets === 'object') ? prog.sets : {};
+    decorateSets(sets);
+    // Tiến độ tổng: số bộ đã hoàn thành / tổng bộ trên trang
+    var keys = {};
+    document.querySelectorAll('.exam-list a').forEach(function (a) {
+      try {
+        var u = new URL(a.getAttribute('href') || '', location.origin);
+        var k = u.searchParams.get('set') ? 'set_' + u.searchParams.get('set')
+          : u.searchParams.get('practice') ? 'practice_' + u.searchParams.get('practice') : null;
+        if (k && !/_random$/.test(k) && k !== 'set_randomExam') keys[k] = 1;
+      } catch (e) {}
+    });
+    var totalSets = Object.keys(keys).length || 1;
+    var doneSets = Object.keys(keys).filter(function (k) { return sets[k] && sets[k].completed; }).length;
+    var pct = Math.round(doneSets / totalSets * 100);
+    document.querySelectorAll('.p-progress-text').forEach(function (el) {
+      el.innerHTML = window.t ? t('p_progress_done', { x: pct }) : pct + '%';
+    });
+    document.querySelectorAll('.p-progress-fill').forEach(function (el) {
+      requestAnimationFrame(function () { el.style.width = pct + '%'; });
+    });
+    // Streak + hôm nay từ activity {days:{'YYYY-MM-DD':n}}
+    var act = (prog.activity && typeof prog.activity === 'object') ? prog.activity : {};
+    var days = (act.days && typeof act.days === 'object') ? act.days : {};
+    function dayKey(d) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    var today = new Date();
+    var todayN = days[dayKey(today)] || 0;
+    var streak = 0;
+    var cursor = new Date(today);
+    if (!days[dayKey(cursor)]) cursor.setDate(cursor.getDate() - 1);
+    while (days[dayKey(cursor)]) { streak++; cursor.setDate(cursor.getDate() - 1); }
+    document.querySelectorAll('.p-streak-chip').forEach(function (el) {
+      el.textContent = window.t ? t('p_streak', { n: streak }) : '🔥 ' + streak;
+    });
+    document.querySelectorAll('.p-today-chip').forEach(function (el) {
+      el.textContent = window.t ? t('p_today', { n: todayN }) : '✅ ' + todayN;
+    });
+    // Lịch sử: history mới, fallback mockHistory cũ
+    var hist = Array.isArray(prog.history) ? prog.history.slice() : [];
+    if (!hist.length && Array.isArray(prog.mockHistory)) {
+      hist = prog.mockHistory.map(function (m) {
+        return { at: m.at, kind: 'mock', name: window.t ? t('p_hist_mock') : 'Mock', score: m.score, total: m.total };
+      });
+    }
+    renderHistory(hist);
+  };
+  // Khách: đọc ngay từ localStorage (script chính cũng sẽ gọi lại khi auth xong)
+  try { window.__paperHomeUpdate(JSON.parse(localStorage.getItem('exam_progress_guest') || 'null')); } catch (e) {}
+})();
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js').catch(function(){});});}</script>
 

@@ -5,15 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Tokutei Gino — luyện thi Tokutei Gino 2 xây dựng cấp tốc</title>
   <link rel="icon" href="icon-192.png">
-  <meta name="theme-color" content="#F4F4F1">
+  <meta name="theme-color" content="#F4F8EC">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="paper.css">
+  <script src="paper.js"></script>
   <script src="i18n.js"></script>
   <script type="module" src="firebase.js"></script>
 </head>
 
 <body class="mono">
+<script>
+  // Giấy chibi chỉ cho đề Xây dựng (+ sổ câu sai XD); đề Thực phẩm giữ giao diện cũ.
+  (function(){ try{
+    var q=new URLSearchParams(location.search);
+    var pr=q.get('practice')||'';
+    var isFood=/^food_/.test(pr)||(q.get('wrong')==='1'&&q.get('ind')==='tp');
+    if(!isFood) document.body.classList.add('paper');
+  }catch(e){} })();
+</script>
 <script type="module">
     import { auth, db } from "./firebase.js";
     import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
@@ -242,6 +253,7 @@
         }
     });
 
+    window.__askShuffle = function (target, el) { askShuffle(target, el); };
     function initShuffleLogic() {
         const wrapper = document.getElementById('shuffle-wrapper');
         const shuffleToggle = document.getElementById('shuffle-toggle-exam');
@@ -251,6 +263,8 @@
         // và luôn làm bài theo thứ tự gốc (exam.js cũng tự ép tắt ở phía nó).
         const tier = localStorage.getItem('userTier');
         const isPremiumTier = tier === 'premium' || (!tier && localStorage.getItem('isPremium') === 'true');
+        window.__shufflePremium = isPremiumTier;
+        if (window.__paperSyncShuffle) window.__paperSyncShuffle();
         if (!isPremiumTier) {
             if (wrapper) wrapper.style.display = 'none';
             shuffleToggle.checked = false;
@@ -327,6 +341,7 @@
       <button id="submitBtn" class="btn" style="background: #C8102E; color: white; border:none;" data-i18n="btn_submit">Nộp bài</button>
     </div>
   </div>
+  <div class="p-exam-progress" id="p-exam-progress" style="display:none"><div class="p-exam-progress-fill" id="p-exam-progress-fill"></div></div>
 </header>
       
   <!-- Modal xác nhận bật/tắt đảo câu (thay confirm() mặc định) -->
@@ -342,6 +357,11 @@
 
   <main class="container">
     <div id="exam-loading" style="text-align:center; padding:34px 10px; color:#8B8B84; font-weight:600;">⏳ Đang tải đề thi…</div>
+    <div class="p-toggles" id="p-toggles" style="display:none">
+      <button type="button" class="p-toggle" id="p-tgl-shuffle"><span class="p-toggle-label" data-i18n="p_toggle_shuffle">🔀 Đảo đề</span><span class="p-switch"></span></button>
+      <button type="button" class="p-toggle" id="p-tgl-explain"><span class="p-toggle-label" data-i18n="p_toggle_explain">💡 Giải thích</span><span class="p-switch"></span></button>
+      <button type="button" class="p-toggle" id="p-tgl-translate"><span class="p-toggle-label" data-i18n="p_toggle_translate">🌐 Dịch</span><span class="p-switch"></span></button>
+    </div>
     <div id="quiz" class="card"></div>
     <div id="result" class="card" style="display:none"></div>
   </main>
@@ -575,5 +595,66 @@
     <button id="vid-close" class="vid-close" type="button" aria-label="Đóng video">✕</button>
     <video id="vid-player" title="Video giải thích" controls playsinline preload="auto"></video>
   </div>
+
+<script>
+/* ===== 3 công tắc giấy chibi: Đảo đề / Giải thích / Dịch (anh chốt 2026-12-14) =====
+   Đảo đề dùng chung logic Premium cũ (user_shuffle + modal xác nhận, áp dụng
+   từ lượt làm mới qua reload). Giải thích/Dịch nhớ lựa chọn trên máy. */
+(function () {
+  if (!document.body.classList.contains('paper')) return;
+  var row = document.getElementById('p-toggles');
+  var prog = document.getElementById('p-exam-progress');
+  if (row) row.style.display = 'flex';
+  if (prog) prog.style.display = 'block';
+  function get(k, dflt) { try { var v = localStorage.getItem(k); return v === null ? dflt : v === 'true'; } catch (e) { return dflt; } }
+  window.__paperToggles = {
+    explain: get('tk_tgl_explain', true),
+    translate: get('tk_tgl_translate', true)
+  };
+  var btnExplain = document.getElementById('p-tgl-explain');
+  var btnTranslate = document.getElementById('p-tgl-translate');
+  var btnShuffle = document.getElementById('p-tgl-shuffle');
+  function sync() {
+    if (btnExplain) btnExplain.classList.toggle('on', !!window.__paperToggles.explain);
+    if (btnTranslate) btnTranslate.classList.toggle('on', !!window.__paperToggles.translate);
+    window.__paperSyncShuffle && window.__paperSyncShuffle();
+  }
+  window.__paperSyncShuffle = function () {
+    if (!btnShuffle) return;
+    var on = false;
+    try { on = localStorage.getItem('user_shuffle') === 'true' && !!window.__shufflePremium; } catch (e) {}
+    btnShuffle.classList.toggle('on', on);
+    var lock = btnShuffle.querySelector('.p-lock');
+    if (window.__shufflePremium === false && !lock) {
+      var s = document.createElement('span'); s.className = 'p-lock'; s.textContent = '⭐ Premium';
+      btnShuffle.appendChild(s);
+    }
+  };
+  function rerender() { if (window.__paperRerender) window.__paperRerender(); }
+  if (btnExplain) btnExplain.addEventListener('click', function () {
+    window.__paperToggles.explain = !window.__paperToggles.explain;
+    try { localStorage.setItem('tk_tgl_explain', String(window.__paperToggles.explain)); } catch (e) {}
+    sync(); rerender();
+  });
+  if (btnTranslate) btnTranslate.addEventListener('click', function () {
+    window.__paperToggles.translate = !window.__paperToggles.translate;
+    try { localStorage.setItem('tk_tgl_translate', String(window.__paperToggles.translate)); } catch (e) {}
+    sync(); rerender();
+  });
+  if (btnShuffle) btnShuffle.addEventListener('click', function () {
+    if (!window.__shufflePremium) {
+      // Đảo đề vẫn là tính năng Premium như cũ: khách -> bảng đăng nhập, free -> bảng nâng cấp
+      var tier = null;
+      try { tier = localStorage.getItem('userTier'); } catch (e) {}
+      var modal = document.getElementById(tier === 'guest' || !tier ? 'login-wall-modal' : 'premium-modal');
+      if (modal) modal.style.display = 'flex';
+      return;
+    }
+    var target = !(localStorage.getItem('user_shuffle') === 'true');
+    if (window.__askShuffle) window.__askShuffle(target, null);
+  });
+  sync();
+})();
+</script>
 </body>
 </html>

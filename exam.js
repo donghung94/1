@@ -41,6 +41,9 @@
   // Giao diện SỔ CÂU SAI theo phương án B (thẻ gọn): mọi CSS riêng của buổi ôn
   // được scope dưới body.deck-mode trong exam.html — chế độ thi thường không đổi.
   if (IS_DECK) document.body.classList.add('deck-mode');
+  // Giấy chibi: chỉ đề Xây dựng (body.paper do exam.html gắn); Thực phẩm giữ nguyên.
+  const IS_PAPER = document.body.classList.contains('paper');
+  const paperToggles = () => window.__paperToggles || { explain: true, translate: true };
   let DATA = [];
 
   // ================== HỖ TRỢ g1_ & g2_ ==================
@@ -199,6 +202,9 @@
       // Từ vựng đã thuộc (trang tu-vung.html ghi cùng object): giữ lại khi chuẩn hóa,
       // tránh lần lưu tiến trình bài thi ghi đè mất vocabKnown.
       if (Array.isArray(raw.vocabKnown)) out.vocabKnown = raw.vocabKnown;
+      // Giấy chibi: lịch sử lượt làm đề + hoạt động theo ngày (streak/hôm nay)
+      if (Array.isArray(raw.history)) out.history = raw.history;
+      if (raw.activity && typeof raw.activity === 'object') out.activity = raw.activity;
       // Hồ sơ cũ dạng khung {doboku: 0, kenchiku: 0} -> coi như chưa có tiến trình.
     }
     return out;
@@ -236,6 +242,28 @@
     saveProgress();
   }
 
+  function paperDayKey(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function recordActivity() {
+    if (!progressReady || IS_DECK) return;
+    if (!PROG.activity || typeof PROG.activity !== 'object') PROG.activity = { days: {} };
+    if (!PROG.activity.days) PROG.activity.days = {};
+    const k = paperDayKey(new Date());
+    PROG.activity.days[k] = (PROG.activity.days[k] || 0) + 1;
+    // Giữ tối đa ~120 ngày gần nhất cho nhẹ hồ sơ
+    const keys = Object.keys(PROG.activity.days).sort();
+    while (keys.length > 120) delete PROG.activity.days[keys.shift()];
+  }
+  function paperSetMeta() {
+    if (IS_MOCK) return { kind: 'mock', name: t('p_hist_mock') };
+    if (practiceId) {
+      const m = practiceId.match(/^g([123])_(\d+)$/);
+      return { kind: 'practice', name: m ? (t('p_hist_practice') + ' · ' + t('p_practice_sub', { g: m[1] }) + ' · ' + t('p_set_name', { n: m[2] })) : t('p_hist_practice') };
+    }
+    if (setId === 'mine') return { kind: 'theory', name: t('p_mine_short') };
+    return { kind: 'theory', name: t('p_hist_theory') + (setId ? ' · ' + t('p_set_name', { n: setId }) : '') };
+  }
   function recordSubmit(correct, total) {
     if (!progressReady || inRedo || IS_DECK) return;
     const rec = ensureRec();
@@ -251,6 +279,11 @@
       PROG.mockHistory.unshift({ at: Date.now(), score: correct, total: total, mode: SET_KEY });
       if (PROG.mockHistory.length > 20) PROG.mockHistory.length = 20;
     }
+    // Lịch sử luyện đề cho trang chủ giấy chibi (mọi đề, tối đa 50 lượt)
+    if (!Array.isArray(PROG.history)) PROG.history = [];
+    const meta = paperSetMeta();
+    PROG.history.unshift({ at: Date.now(), kind: meta.kind, name: meta.name, score: correct, total: total, set: SET_KEY });
+    if (PROG.history.length > 50) PROG.history.length = 50;
     if (saveTimer) clearTimeout(saveTimer);
     flushProgress();
   }
@@ -583,6 +616,38 @@
     if (e.target && e.target.id === "vid-close") closeVideoOverlay();
   });
 
+  // Nghĩa Việt cạnh đáp án (công tắc Dịch): ngân hàng chưa có field dịch riêng
+  // cho từng đáp án nên lấy từ phần "Từ vựng:" của chính câu đó — khớp nguyên
+  // đáp án thì hiện nghĩa đầy đủ, khớp một thuật ngữ trong đáp án thì hiện
+  // nghĩa của thuật ngữ đó.
+  function stripForGloss(txt) {
+    return String(txt || '').replace(/^\s*\d+\s*[.．、)]\s*/, '')
+      .replace(/[（(][^）)]*[）)]/g, '').replace(/\s+/g, '').trim();
+  }
+  function answerGloss(q, opText) {
+    const parts = splitVocab(pickExplain(q));
+    if (!parts.vocab) return "";
+    const vocab = {};
+    parts.vocab.forEach(line => {
+      const m = line.match(/^(.+?)[:：]\s*(.+)$/);
+      if (m) vocab[stripForGloss(m[1])] = m[2].trim();
+    });
+    const so = stripForGloss(opText);
+    if (vocab[so]) return vocab[so];
+    const keys = Object.keys(vocab).filter(k => k.length >= 2 && so.indexOf(k) >= 0)
+      .sort((a, b) => b.length - a.length);
+    return keys.length ? vocab[keys[0]] : "";
+  }
+  function paperExplainHTML(q) {
+    const tipText = pickTip(q);
+    const parts = splitVocab(pickExplain(q));
+    return `<div class="p-explain">
+      ${parts.main ? `<div class="p-explain-main"><b>${t("label_explain")}</b> ${parts.main.replace(/\n/g, '<br>')}</div>` : ""}
+      ${parts.vocab ? `<div class="p-explain-vocab"><b>📚 ${t("label_vocab")}</b><div class="deck-vocab">${parts.vocab.map(vocabRowHTML).join("")}</div></div>` : ""}
+      ${tipText ? `<div class="tip">${tipText}</div>` : ""}
+    </div>`;
+  }
+
   // ================== RENDER ================
   function render() {
     if (!questions.length) {
@@ -619,11 +684,35 @@
       const num = IS_DECK ? `<span class="opt-num">${i+1}.</span> ` : "";
       // Vài câu trong ngân hàng đã có sẵn số "1." ở đầu đáp án — buổi ôn tự đánh số
       // nên gỡ tiền tố số cũ để không hiện trùng "1. 1.".
-      const opText = IS_DECK ? String(op.text).replace(/^\s*\d+\s*[.．、)]\s*/, '') : op.text;
+      const opText = (IS_DECK || IS_PAPER) ? String(op.text).replace(/^\s*\d+\s*[.．、)]\s*/, '') : op.text;
+      if (IS_PAPER && !IS_DECK) {
+        const gloss = paperToggles().translate ? answerGloss(q, op.text) : "";
+        const letter = "ABCD"[i] || (i + 1);
+        return `<div class="${cls}" data-idx="${i}"><span class="p-opt-letter">${letter}</span><span class="p-opt-body">${opText}${gloss ? `<span class="p-opt-vi"> · ${gloss}</span>` : ""}</span><span class="mark">${mark}</span></div>`;
+      }
       return `<div class="${cls}" data-idx="${i}">${num}${opText} <span class="mark">${mark}</span></div>`;
     }).join("");
 
-    const html = IS_DECK ? `
+    const html = (IS_PAPER && !IS_DECK) ? `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+        <div class="q-index">📌 ${t("q_index", {a: cur+1, b: questions.length})}</div>
+        ${videoEmbedHTML(q)}
+      </div>
+      <div class="p-q-card">
+        <div class="q-text">${q.q}</div>
+        ${q.hira ? `<div class="hira">${q.hira}</div>` : ""}
+        ${q.img ? `<div class="q-img"><img src="${q.img}" style="max-width:100%;border:1px solid #ccc;border-radius:8px;margin:8px 0;"></div>`: ""}
+        ${paperToggles().translate && viPick.text ? `<div class="p-q-vi">🌐 ${viPick.text}</div>` : ""}
+      </div>
+      <div class="options">${optionsHTML}</div>
+      <div class="nav">
+        <button class="btn" id="backBtn" ${cur===0?"disabled":""}>${t("btn_back")}</button>
+        <button class="btn" id="nextBtn" ${cur===questions.length-1?"disabled":""}>${t("btn_next")}</button>
+      </div>
+      <div id="explainBox" style="display:${hasAnswered && paperToggles().explain ? "block" : "none"};">
+        ${paperExplainHTML(q)}
+      </div>
+    ` : IS_DECK ? `
       ${videoEmbedHTML(q)}
       <div class="q-text">${q.q}</div>
       ${q.hira ? `<div class="hira">${q.hira}</div>` : ""}
@@ -688,7 +777,10 @@
           }
           optEl.style.pointerEvents = "none";
         });
-        $("#explainBox").style.display = "block";
+        recordActivity();
+        if (IS_PAPER && questions[cur].options[idx].correct && window.Paper) Paper.confetti();
+        const eb = $("#explainBox");
+        if (eb) eb.style.display = (IS_PAPER && !paperToggles().explain) ? "none" : "block";
         applyFuriganaToPage();
       });
     });
@@ -707,6 +799,11 @@
         render();
       }
     };
+
+    // Thanh tiến độ vàng trên đầu trang (giấy chibi)
+    const pf = document.getElementById('p-exam-progress-fill');
+    if (pf && questions.length) pf.style.width = Math.round((cur + 1) / questions.length * 100) + '%';
+    window.__paperRerender = render;
 
     // Buổi ôn không có nút Giải thích riêng (thẻ giải thích tự hiện sau khi trả lời)
     const explainBtn = $("#explainBtn");
@@ -750,6 +847,23 @@
           <div class="answer-line">❌ <b>${t("label_you_chose")}</b> ${picked!==null?q.options[picked].text:t("label_not_chosen")}</div>
           <div class="answer-line">✅ <b>${t("label_correct_answer")}</b> ${right.text}</div>
           ${explainBlockHTML(q)}
+        </div>
+      `;
+      }
+      if (IS_PAPER) {
+        return `
+        <div class="p-wrong-card explain-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+            <span class="p-wrong-tag">❌ ${t("q_index", {a: i+1, b: scope.length})}</span>
+            ${videoEmbedHTML(q)}
+          </div>
+          <div class="q-text">${q.q}</div>
+          ${q.hira?`<div class="hira">${q.hira}</div>`:""}
+          ${q.img?`<div class="q-img"><img src="${q.img}" style="max-width:100%;border:1px solid #ccc;border-radius:8px;margin:8px 0;"></div>`:""}
+          ${paperToggles().translate && viPick.text ? `<div class="p-q-vi">🌐 ${viPick.text}</div>` : ""}
+          <div class="p-answer-line yours"><span style="font-weight:800;color:#C62828">✕ ${t("label_you_chose")}</span><span>${picked!==null?String(q.options[picked].text).replace(/^\s*\d+\s*[.．、)]\s*/,''):t("label_not_chosen")}</span></div>
+          <div class="p-answer-line right"><span style="font-weight:800;color:#2E7D32">✓ ${t("label_correct_answer")}</span><span>${String(right.text).replace(/^\s*\d+\s*[.．、)]\s*/,'')}</span></div>
+          ${paperExplainHTML(q)}
         </div>
       `;
       }
@@ -812,7 +926,72 @@
     }
 
     resEl.style.display="block";
-    resEl.innerHTML = IS_DECK ? `
+    const paperStats = (() => {
+      let skip = 0;
+      scope.forEach((q, i) => { if (user[i] === null || user[i] === undefined) skip++; });
+      return { skip, wrong: scope.length - correct - skip,
+               pct: scope.length ? Math.round(correct / scope.length * 100) : 0 };
+    })();
+    resEl.innerHTML = (IS_PAPER && !IS_DECK) ? `
+      <div id="p-result-summary">
+        <div class="p-result-head">
+          <div class="p-result-title">${t("p_result_title")}</div>
+          <div class="p-result-sub">${paperSetMeta().name} · ${t("p_questions_n", { n: scope.length })}</div>
+        </div>
+        <div class="p-ring-card">
+          <div class="p-ring" id="p-ring"><div class="p-ring-inner">
+            <div class="p-ring-pct" id="p-ring-pct">0%</div>
+            <div class="p-ring-label">${t("p_result_pct_label")}</div>
+          </div></div>
+          <div class="p-bubble">
+            <div>${paperStats.pct >= 60 ? t("p_result_pass_msg") : t("p_result_fail_msg")}</div>
+            <div class="p-bubble-cheer">${t("p_result_cheer")}</div>
+          </div>
+        </div>
+        <div class="p-stats">
+          <div class="p-stats-title">📊 ${t("result_score", {c: correct, n: scope.length})}</div>
+          <div class="p-stats-grid">
+            <div class="p-stat ok"><div class="p-stat-ico">✓</div><div><div class="p-stat-label">${t("p_stat_correct")}</div><div class="p-stat-num">${correct}</div></div></div>
+            <div class="p-stat bad"><div class="p-stat-ico">✕</div><div><div class="p-stat-label">${t("p_stat_wrong")}</div><div class="p-stat-num">${paperStats.wrong}</div></div></div>
+            <div class="p-stat skip"><div class="p-stat-ico">?</div><div><div class="p-stat-label">${t("p_stat_skip")}</div><div class="p-stat-num">${paperStats.skip}</div></div></div>
+            <div class="p-stat total"><div class="p-stat-ico">▦</div><div><div class="p-stat-label">${t("p_stat_total")}</div><div class="p-stat-num">${scope.length}</div></div></div>
+          </div>
+        </div>
+        <div class="p-stats">
+          <div class="p-stats-title">${t("p_overview")}</div>
+          <div class="p-overview-bar">
+            <div style="width:${scope.length ? correct/scope.length*100 : 0}%;background:#43A047"></div>
+            <div style="width:${scope.length ? paperStats.wrong/scope.length*100 : 0}%;background:#E53935"></div>
+            <div style="width:${scope.length ? paperStats.skip/scope.length*100 : 0}%;background:#F9A825"></div>
+          </div>
+          <div class="p-overview-legend">
+            <span>🟢 ${t("p_stat_correct")}: ${correct} (${paperStats.pct}%)</span>
+            <span>🔴 ${t("p_stat_wrong")}: ${paperStats.wrong}</span>
+            <span>🟡 ${t("p_stat_skip")}: ${paperStats.skip}</span>
+          </div>
+        </div>
+        ${wrongs.length ? `<div class="p-tip-box"><div style="font-size:34px">💡</div><div>
+          <div style="font-size:15px;font-weight:800;color:#E65100">${t("p_tip_title")}</div>
+          <div style="font-size:13.5px;line-height:1.6;margin-top:3px">${t("p_tip_body")}</div>
+        </div></div>` : `<div class="p-stats" style="text-align:center;font-weight:800">${t("result_perfect")}</div>`}
+        <div class="p-result-btns">
+          ${wrongs.length ? `<button type="button" class="p-btn-amber" id="p-view-wrong-btn">${t("p_view_wrong")} (${wrongs.length})</button>` : ""}
+          <a class="p-btn-green" href="index-xay-dung.html">${t("p_home_btn")}</a>
+        </div>
+      </div>
+      <div id="p-wrong-view" style="display:none">
+        <div class="p-result-head">
+          <div class="p-result-title">${t("p_wrong_title")}</div>
+          <div class="p-result-sub">${paperSetMeta().name} · ${t("p_wrong_sub", { a: wrongs.length, b: scope.length })}</div>
+        </div>
+        ${html}
+        <div class="p-result-btns">
+          <button type="button" class="p-btn-amber" id="p-redo-btn">${t("p_redo_wrong_n", { n: wrongs.length })}</button>
+          <a class="p-btn-green" href="index-xay-dung.html">${t("p_home_btn")}</a>
+        </div>
+        <div style="text-align:center;font-size:12px;color:#7A8B57;margin-top:12px">${t("p_deck_note", { n: wrongs.length })}</div>
+      </div>
+    ` : IS_DECK ? `
       <div class="card deck-result-head">
         <div class="result-title">${t("result_score", {c: correct, n: scope.length})}</div>
         ${deckLine}
@@ -823,7 +1002,33 @@
       ${wrongs.length?`<div><b>${t("result_wrong_list")}</b></div>${html}`:`<div>${t("result_perfect")}</div>`}
     `;
     applyFuriganaToPage();
-    redoBtn.style.display = wrongs.length ? "block" : "none";
+    if (IS_PAPER && !IS_DECK) {
+      const ring = document.getElementById('p-ring');
+      const pctEl = document.getElementById('p-ring-pct');
+      if (window.Paper) Paper.countUp(pctEl, paperStats.pct, '%');
+      if (ring) {
+        let cur2 = 0;
+        const stepRing = () => {
+          cur2 += Math.max(1, paperStats.pct / 30);
+          if (cur2 >= paperStats.pct) cur2 = paperStats.pct;
+          ring.style.background = 'conic-gradient(#43A047 0% ' + cur2 + '%, #E4EFD2 ' + cur2 + '% 100%)';
+          if (cur2 < paperStats.pct) requestAnimationFrame(stepRing);
+        };
+        requestAnimationFrame(stepRing);
+      }
+      if (paperStats.pct >= 60 && window.Paper) Paper.confetti();
+      const viewBtn = document.getElementById('p-view-wrong-btn');
+      if (viewBtn) viewBtn.onclick = () => {
+        document.getElementById('p-result-summary').style.display = 'none';
+        document.getElementById('p-wrong-view').style.display = 'block';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+      const redo2 = document.getElementById('p-redo-btn');
+      if (redo2) redo2.onclick = () => redoBtn.click();
+      const pf2 = document.getElementById('p-exam-progress-fill');
+      if (pf2) pf2.style.width = '100%';
+    }
+    redoBtn.style.display = (IS_PAPER && !IS_DECK) ? "none" : (wrongs.length ? "block" : "none");
     if (IS_DECK && wrongs.length) {
       // Phương án B: nút làm lại nằm TĨNH cuối thẻ kết quả, không nổi đè lên chữ.
       redoBtn.classList.add('deck-redo-static');

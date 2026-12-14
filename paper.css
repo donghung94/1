@@ -482,3 +482,48 @@ body.paper .p-lang-grid .lang-card-opt.selected::after,
 .p-pick-note{text-align:center;font-size:12.5px;color:var(--p-muted);margin-top:12px;line-height:1.6}
 .p-pick-note a{color:var(--p-green);font-weight:800;text-decoration:none}
 body.paper .lang-wrap{padding-top:calc(18px + env(safe-area-inset-top,0px))}
+
+/* ===== Round 3 audit leftovers (2026-12-14): guide.html roadmap,
+   inline-style modals, HOT/random links, footer links. UI only. ===== */
+/* guide.html (Lộ trình học) roadmap pieces */
+body.paper .stage-badge{background:var(--p-green-b);box-shadow:2px 2px 0 #A5D6A7}
+body.paper .stage-badge.done{background:var(--p-green);color:#FFD54F}
+body.paper .rm-chip{background:var(--p-soft);color:var(--p-muted)}
+body.paper .rm-chip.done{background:var(--p-green);color:#FFD54F}
+body.paper .rm-row{border:1.5px solid var(--p-border);border-radius:14px;background:#FFFDF6;
+  box-shadow:2px 2px 0 var(--p-border);transition:transform .12s,box-shadow .12s}
+body.paper .rm-row:active{transform:translateY(2px);box-shadow:0 0 0 var(--p-border)}
+body.paper .rm-bar{background:#E4EFD2}
+body.paper .rm-bar-fill{background:repeating-linear-gradient(45deg,#43A047 0 10px,#66BB6A 10px 20px)}
+body.paper .rm-connector{background:var(--p-dash)}
+body.paper .video-note{border:2px dashed var(--p-dash);background:var(--p-soft);border-radius:14px}
+body.paper .rm-ready{background:linear-gradient(160deg,var(--p-soft),var(--p-soft2));
+  border:2px dashed var(--p-dash);border-radius:16px;color:var(--p-green)}
+body.paper .contact-btn{border-radius:16px;box-shadow:0 4px 0 rgba(27,94,32,.35);
+  transition:transform .12s,box-shadow .12s}
+body.paper .contact-btn:active{transform:translateY(3px)}
+/* inline-style modals (group lock / premium wall / login wall / shuffle) */
+body.paper #group-lock-modal>div,body.paper #premium-modal>div,
+body.paper #login-wall-modal>div,body.paper #shuffle-modal>div{
+  background:var(--p-card)!important;border:2px solid var(--p-border);
+  border-radius:22px!important;box-shadow:3px 4px 0 var(--p-border)!important}
+body.paper #group-lock-modal h2,body.paper #premium-modal h2,
+body.paper #login-wall-modal h2{color:var(--p-green)!important}
+body.paper #group-lock-modal a,body.paper #premium-modal a[href^="premium.html"],
+body.paper #login-wall-modal a,body.paper #group-lock-modal button{
+  background:var(--p-green)!important;border-radius:16px!important;
+  box-shadow:0 4px 0 #1B5E20}
+body.paper #shuffle-modal-ok{background:var(--p-green)!important;border-radius:14px!important;
+  box-shadow:0 4px 0 #1B5E20}
+body.paper #shuffle-modal-cancel{border:2px dashed var(--p-dash)!important;
+  background:var(--p-card)!important;color:var(--p-green-h);border-radius:14px!important}
+body.paper #shuffle-modal-text{color:var(--p-ink)!important}
+/* HOT / random-exam links + legal footer links (inline vermillion) */
+body.paper a[href*="randomExam"],body.paper a[href*="_random"],
+body.paper a[href^="mailto:"],body.paper a[data-i18n="footer_chat"]{
+  color:var(--p-green)!important}
+/* promo / notice banners on XD home */
+body.paper .promo-banner{background:var(--p-soft);border:2px dashed var(--p-dash);border-radius:16px}
+body.paper .global-notice-banner{background:var(--p-soft);border:1.5px solid var(--p-border);
+  border-radius:16px;color:var(--p-ink)}
+body.paper a.step-btn,body.paper a.contact-btn{color:#fff!important}

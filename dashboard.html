@@ -2,6 +2,7 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
+  <meta name="theme-color" content="#F4F8EC">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <style>html,body{touch-action:manipulation}</style>
     <title>Bảng điều khiển Admin - Tokutei Gino</title>
@@ -100,8 +101,10 @@
 
         #dash-loading { text-align: center; padding: 50px 10px; font-weight: 700; color: var(--red); }
     </style>
+  <link rel="stylesheet" href="paper.css">
+  <script src="paper.js"></script>
 </head>
-<body>
+<body class="paper">
 
 <div class="container">
     <div class="dash-head">
@@ -260,7 +263,7 @@
         const moreBtn = (!expanded && filtered.length > shown.length)
             ? '<button type="button" id="d-more" style="display:block;margin:12px auto 2px;padding:10px 22px;border-radius:999px;border:1.5px solid var(--bronze);background:var(--cream);color:var(--red);font-weight:800;font-size:13.5px;cursor:pointer;font-family:inherit;">Xem thêm (' + (filtered.length - shown.length) + ')</button>'
             : ((expanded && !kw && filtered.length > 5)
-                ? '<button type="button" id="d-less" style="display:block;margin:12px auto 2px;padding:10px 22px;border-radius:999px;border:1.5px solid var(--bronze);background:#fff;color:var(--ink-2);font-weight:800;font-size:13.5px;cursor:pointer;font-family:inherit;">Thu gọn</button>'
+                ? '<button type="button" id="d-less" style="display:block;margin:12px auto 2px;padding:10px 22px;border-radius:999px;border:1.5px solid var(--bronze);background:#FFFDF6;color:var(--ink-2);font-weight:800;font-size:13.5px;cursor:pointer;font-family:inherit;">Thu gọn</button>'
                 : '');
         document.getElementById('d-list').innerHTML = shown.map(u => {
             const name = u.name || 'Học viên mới';

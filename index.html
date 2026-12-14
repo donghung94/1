@@ -12,163 +12,57 @@
   <link rel="stylesheet" href="paper.css">
   <script src="paper.js"></script>
   <script src="i18n.js"></script>
-  <style>
-    .wiz-viewport { overflow: hidden; }
-    .wiz-track { display: flex; transition: transform .45s cubic-bezier(.22,.9,.28,1); align-items: flex-start; }
-    .wiz-panel { min-width: 100%; box-sizing: border-box; padding: 0 2px; }
-    .wiz-back { background: none; border: none; color: #8B8B84; font-weight: 700; font-size: 14px; cursor: pointer; padding: 6px 2px; margin-bottom: 2px; }
-    .wiz-back:active { transform: translateY(1px); }
-  </style>
 </head>
 <body class="mono paper">
   <main class="lang-wrap">
     <div class="p-picker-hero p-anim">
-      <div data-p-mascot="96"></div>
+      <div data-p-mascot="110"></div>
       <div class="p-picker-brand">Tokutei <span>Gino</span> ✏️</div>
       <div class="p-picker-sub" data-i18n="p_picker_sub">Chào bạn! Cùng ôn thi Kỹ năng đặc định nào 🌱</div>
       <div class="p-picker-jp">特定技能2号 · がんばろう！</div>
     </div>
-    <div class="lang-head">
-      <h1 class="lang-title" data-i18n="lang_heading">🌐 Chọn ngôn ngữ của bạn</h1>
-      <p class="lang-sub">Pilih bahasa Anda • Choose your language</p>
-    </div>
 
-    <div class="wiz-viewport">
-      <div class="wiz-track" id="wiz-track">
-        <!-- ===== BƯỚC 1: NGÔN NGỮ ===== -->
-        <section class="wiz-panel">
-    <button type="button" class="lang-card-opt" data-lang="vi" onclick="selectLang('vi')">
-      <span class="lang-flag">🇻🇳</span>
-      <span class="lang-texts">
-        <span class="lang-name">Tiếng Việt</span>
-        <span class="lang-desc">Luyện thi Kỹ năng đặc định số 2</span>
-      </span>
-      <span class="lang-code">VI</span>
-    </button>
-
-    <button type="button" class="lang-card-opt" data-lang="id" onclick="selectLang('id')">
-      <span class="lang-flag">🇮🇩</span>
-      <span class="lang-texts">
-        <span class="lang-name">Bahasa Indonesia</span>
-        <span class="lang-desc">Latihan ujian Keterampilan Khusus No. 2</span>
-      </span>
-      <span class="lang-code">ID</span>
-    </button>
-
-    <button type="button" class="lang-card-opt" data-lang="en" onclick="selectLang('en')">
-      <span class="lang-flag">🇬🇧</span>
-      <span class="lang-texts">
-        <span class="lang-name">English</span>
-        <span class="lang-desc">Specified Skilled Worker No. 2 exam practice</span>
-      </span>
-      <span class="lang-code">EN</span>
-    </button>
-
-    <button type="button" class="lang-card-opt" data-lang="zh" onclick="selectLang('zh')">
-      <span class="lang-flag">🇨🇳</span>
-      <span class="lang-texts">
-        <span class="lang-name">中文</span>
-        <span class="lang-desc">特定技能2号考试练习</span>
-      </span>
-      <span class="lang-code">ZH</span>
-    </button>
-
-    <button type="button" class="lang-card-opt" data-lang="tl" onclick="selectLang('tl')">
-      <span class="lang-flag">🇵🇭</span>
-      <span class="lang-texts">
-        <span class="lang-name">Tagalog</span>
-        <span class="lang-desc">Pagsasanay para sa exam ng Specified Skilled Worker No. 2</span>
-      </span>
-      <span class="lang-code">TL</span>
-    </button>
-
-    <button type="button" class="lang-card-opt" data-lang="my" onclick="selectLang('my')">
-      <span class="lang-flag">🇲🇲</span>
-      <span class="lang-texts">
-        <span class="lang-name">မြန်မာ</span>
-        <span class="lang-desc">အထူးကျွမ်းကျင်လုပ်သား အမှတ် 2 စာမေးပွဲလေ့ကျင့်ရန်</span>
-      </span>
-      <span class="lang-code">MY</span>
-    </button>
-
-    <button type="button" class="lang-card-opt" data-lang="ne" onclick="selectLang('ne')">
-      <span class="lang-flag">🇳🇵</span>
-      <span class="lang-texts">
-        <span class="lang-name">नेपाली</span>
-        <span class="lang-desc">विशिष्ट दक्ष कामदार नं. 2 परीक्षा अभ्यास</span>
-      </span>
-      <span class="lang-code">NE</span>
-    </button>
-
-    <button type="button" class="lang-card-opt" data-lang="km" onclick="selectLang('km')">
-      <span class="lang-flag">🇰🇭</span>
-      <span class="lang-texts">
-        <span class="lang-name">ខ្មែរ</span>
-        <span class="lang-desc">អនុវត្តប្រឡងជំនាញពិសេសលេខ 2</span>
-      </span>
-      <span class="lang-code">KM</span>
-    </button>
-
-          <p id="group-locked-note" data-i18n="group_locked_note" style="display:none; font-size:13px; color:#8B8B84; text-align:center; margin:10px 4px 0;">🔒 Nhóm ngành của bạn đã được chốt. Muốn đổi nhóm, hãy liên hệ Admin.</p>
-        </section>
-        <!-- ===== BƯỚC 2: NGÀNH ===== -->
-        <section class="wiz-panel">
-          <button type="button" class="wiz-back" onclick="wizGo(0)" data-i18n="btn_back">⬅️ Quay lại</button>
-          <h2 class="board-section-title" data-i18n="industry_heading">🏭 Bạn học ngành nào?</h2>
-          <button type="button" class="lang-card-opt" onclick="selectIndustry('construction')">
-            <span class="lang-flag">🏗️</span>
-            <span class="lang-texts">
-              <span class="lang-name" data-i18n="industry_construction">Ngành Xây dựng (kensetsu)</span>
-              <span class="lang-desc">けんせつ • 建設</span>
-            </span>
-            <span class="lang-code">XD</span>
-          </button>
-
-          <button type="button" class="lang-card-opt" onclick="selectIndustry('food')">
-            <span class="lang-flag">🍱</span>
-            <span class="lang-texts">
-              <span class="lang-name" data-i18n="group_food">Ngành Thực phẩm (shokuhin)</span>
-              <span class="lang-desc">しょくひん • 食品</span>
-            </span>
-            <span class="lang-code">TP</span>
-          </button>
-        </section>
-        <!-- ===== BƯỚC 3: NHÓM XÂY DỰNG ===== -->
-        <section class="wiz-panel">
-          <button type="button" class="wiz-back" onclick="wizGo(1)" data-i18n="btn_back">⬅️ Quay lại</button>
-          <h2 class="board-section-title" data-i18n="group_heading">🏗️ Bạn thuộc nhóm ngành nào?</h2>
-    <button type="button" class="lang-card-opt" data-group="1" onclick="selectGroup('1')">
-      <span class="lang-flag">🏗️</span>
-      <span class="lang-texts">
-        <span class="lang-name" data-i18n="group_1">Nhóm 1 (doboku)</span>
-        <span class="lang-desc">どぼく • 土木</span>
-      </span>
-      <span class="lang-code">G1</span>
-    </button>
-
-    <button type="button" class="lang-card-opt" data-group="2" onclick="selectGroup('2')">
-      <span class="lang-flag">🏢</span>
-      <span class="lang-texts">
-        <span class="lang-name" data-i18n="group_2">Nhóm 2 (kenchiku)</span>
-        <span class="lang-desc">けんちく • 建築</span>
-      </span>
-      <span class="lang-code">G2</span>
-    </button>
-
-    <button type="button" class="lang-card-opt" data-group="3" onclick="selectGroup('3')">
-      <span class="lang-flag">🔧</span>
-      <span class="lang-texts">
-        <span class="lang-name" data-i18n="group_3">Nhóm 3 (setsubi)</span>
-        <span class="lang-desc">せつび • 設備</span>
-      </span>
-      <span class="lang-code">G3</span>
-    </button>
-        </section>
+    <section class="p-pick-card tape">
+      <h1 class="p-pick-title" data-i18n="lang_heading">🌐 Chọn ngôn ngữ của bạn</h1>
+      <div class="p-lang-grid">
+        <button type="button" class="lang-card-opt" data-lang="vi" onclick="selectLang('vi')"><span class="lang-flag">🇻🇳</span><span class="lang-name">Tiếng Việt</span></button>
+        <button type="button" class="lang-card-opt" data-lang="id" onclick="selectLang('id')"><span class="lang-flag">🇮🇩</span><span class="lang-name">Bahasa Indonesia</span></button>
+        <button type="button" class="lang-card-opt" data-lang="en" onclick="selectLang('en')"><span class="lang-flag">🇬🇧</span><span class="lang-name">English</span></button>
+        <button type="button" class="lang-card-opt" data-lang="zh" onclick="selectLang('zh')"><span class="lang-flag">🇨🇳</span><span class="lang-name">中文简体</span></button>
+        <button type="button" class="lang-card-opt" data-lang="tl" onclick="selectLang('tl')"><span class="lang-flag">🇵🇭</span><span class="lang-name">Tagalog</span></button>
+        <button type="button" class="lang-card-opt" data-lang="my" onclick="selectLang('my')"><span class="lang-flag">🇲🇲</span><span class="lang-name">မြန်မာ</span></button>
+        <button type="button" class="lang-card-opt" data-lang="ne" onclick="selectLang('ne')"><span class="lang-flag">🇳🇵</span><span class="lang-name">नेपाली</span></button>
+        <button type="button" class="lang-card-opt" data-lang="km" onclick="selectLang('km')"><span class="lang-flag">🇰🇭</span><span class="lang-name">ខ្មែរ</span></button>
       </div>
-    </div>
+      <p id="group-locked-note" data-i18n="group_locked_note" style="display:none; font-size:13px; color:#7A8B57; text-align:center; margin:10px 4px 0;">🔒 Nhóm ngành của bạn đã được chốt. Muốn đổi nhóm, hãy liên hệ Admin.</p>
+    </section>
 
-    <p class="lang-note" data-i18n="lang_note">Bạn có thể đổi ngôn ngữ bất cứ lúc nào ở trang chủ.</p>
-    <p class="lang-note"><a href="login.html" data-i18n="btn_login" style="color:#2E7D32;font-weight:800;text-decoration:none">Đăng nhập</a></p>
+    <section class="p-pick-card">
+      <h2 class="p-pick-title" data-i18n="p_industry_q">🎯 Bạn thi ngành nào?</h2>
+      <div class="p-ind-row">
+        <button type="button" class="p-ind-card" data-industry="construction" onclick="selectIndustry('construction')">
+          <span class="p-ind-ico">🏗️</span>
+          <span class="p-ind-name" data-i18n="p_xd_name">Xây dựng</span>
+          <span class="p-ind-sub" data-i18n="p_xd_sub">建設 · Số 1 &amp; Số 2</span>
+        </button>
+        <button type="button" class="p-ind-card" data-industry="food" onclick="selectIndustry('food')">
+          <span class="p-ind-ico">🍱</span>
+          <span class="p-ind-name" data-i18n="p_food_name">Thực phẩm</span>
+          <span class="p-ind-sub" data-i18n="p_food_sub">飲食料品 · Số 2</span>
+        </button>
+      </div>
+      <div id="p-group-block">
+        <h2 class="p-pick-title" style="margin-top:16px" data-i18n="p_group_q">👥 Nhóm thi của bạn (ngành Xây dựng)</h2>
+        <div class="p-group-row">
+          <button type="button" class="p-group-tile" data-group="1" onclick="selectGroup('1')"><span data-i18n="group_1">Nhóm 1 (doboku)</span></button>
+          <button type="button" class="p-group-tile" data-group="2" onclick="selectGroup('2')"><span data-i18n="group_2">Nhóm 2 (kenchiku)</span></button>
+          <button type="button" class="p-group-tile" data-group="3" onclick="selectGroup('3')"><span data-i18n="group_3">Nhóm 3 (setsubi)</span></button>
+        </div>
+      </div>
+    </section>
+
+    <button type="button" id="btn-continue" class="p-start-btn" onclick="confirmBoard()" data-i18n="p_start_free">🚀 Bắt đầu học miễn phí</button>
+    <p class="p-pick-note"><span data-i18n="have_account">Đã có tài khoản?</span> <a href="login.html" data-i18n="btn_login">Đăng nhập</a> · <span data-i18n="p_free_note">Học thử 5 câu mỗi bộ, không cần đăng ký</span></p>
   </main>
 
   <!-- Modal xác nhận đổi ngành (thay confirm() mặc định) -->
@@ -195,9 +89,11 @@
     let currentUser = null;
     let selectedLang = (window.I18N && I18N.getLang()) || 'vi';
     let selectedGroup = null;
+    let selectedIndustry = 'construction';
     let groupLocked = false;
     let existingGroup = null;
     try { selectedGroup = localStorage.getItem('app_group') || null; } catch (e) {}
+    if (selectedGroup === 'food') selectedIndustry = 'food';
 
     const authReady = new Promise((resolve) => {
       onAuthStateChanged(auth, async (u) => {
@@ -214,6 +110,7 @@
                 groupLocked = true;
                 existingGroup = String(data.group);
                 selectedGroup = String(data.group);
+                selectedIndustry = selectedGroup === 'food' ? 'food' : 'construction';
                 try { localStorage.setItem('app_group', selectedGroup); } catch (e) {}
               }
               if (data.lang && !localStorage.getItem('app_lang')) {
@@ -248,25 +145,23 @@
       document.querySelectorAll('[data-group]').forEach(function (el) {
         el.classList.toggle('selected', el.getAttribute('data-group') === selectedGroup);
       });
+      document.querySelectorAll('[data-industry]').forEach(function (el) {
+        el.classList.toggle('selected', el.getAttribute('data-industry') === selectedIndustry);
+      });
+      const gb = document.getElementById('p-group-block');
+      if (gb) gb.style.display = selectedIndustry === 'food' ? 'none' : '';
       const note = document.getElementById('group-locked-note');
       if (note) note.style.display = 'none';
       const btn = document.getElementById('btn-continue');
       if (btn) btn.disabled = !(selectedLang && selectedGroup);
     }
 
-    window.wizGo = function (step) {
-      const tr = document.getElementById('wiz-track');
-      if (tr) tr.style.transform = 'translateX(-' + (step * 100) + '%)';
-    };
+    window.wizGo = function () {};
 
     window.selectLang = function (code) {
       selectedLang = code;
       if (window.I18N) I18N.setLang(code);
       renderSelections();
-      // Học viên cũ (không ở chế độ đổi): chọn xong ngôn ngữ là vào thẳng trang
-      // ngành của mình. Đang ở chế độ đổi (change=1) thì đi tiếp bước chọn ngành.
-      if (groupLocked && selectedGroup && !changeMode) { finishBoard(selectedGroup); return; }
-      wizGo(1);
     };
 
     function groupName(g) {
@@ -307,15 +202,16 @@
     })();
 
     window.selectIndustry = function (ind) {
-      if (ind === 'food') {
-        askSwitch('food', function () { selectedGroup = 'food'; finishBoard('food'); });
-        return;
-      }
-      wizGo(2);
+      selectedIndustry = ind;
+      if (ind === 'food') selectedGroup = 'food';
+      else if (selectedGroup === 'food') selectedGroup = null;
+      renderSelections();
     };
 
     window.selectGroup = function (g) {
-      askSwitch(g, function () { selectedGroup = g; renderSelections(); finishBoard(g); });
+      selectedIndustry = 'construction';
+      selectedGroup = g;
+      renderSelections();
     };
 
     async function finishBoard(g) {
@@ -349,7 +245,11 @@
       }
       location.href = homeFor(g);
     }
-    window.confirmBoard = function () { if (selectedGroup) finishBoard(selectedGroup); };
+    window.confirmBoard = function () {
+      if (!selectedGroup) return;
+      const g = selectedGroup;
+      askSwitch(g, function () { finishBoard(g); });
+    };
 
     renderSelections();
     maybeForward();

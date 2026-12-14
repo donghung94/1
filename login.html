@@ -85,13 +85,16 @@
 .link-box button:disabled { opacity: .6; cursor: wait; }
     </style>
     <script src="i18n.js"></script>
+  <link rel="stylesheet" href="paper.css">
+  <script src="paper.js"></script>
 </head>
 
-<body>
+<body class="paper">
 <div class="wrapper">
-    <div style="margin-bottom:12px;"><a href="index.html" style="display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:#fff;border:1.5px solid #C9A24B;color:#C8102E;font-weight:700;font-size:13px;text-decoration:none;">🏠 Trang chủ</a></div>
+    <div style="margin-bottom:12px;"><a href="index.html" style="display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:#FFFDF6;border:1.5px solid #B5CC8C;color:#2E7D32;font-weight:700;font-size:13px;text-decoration:none;">🏠 Trang chủ</a></div>
     <div class="login-box">
-    <img src="icon-192.png" alt="Logo" />
+    <div class="p-page-mascot" data-p-mascot="84"></div>
+    <img src="icon-192.png" alt="Logo" style="width:44px" />
         <h2 style="margin:6px 0 12px;font-size:18px; color: #333;" data-i18n="login_heading">🔒 Đăng nhập Tokutei Gino</h2>
         <p style="font-size: 13px; color: #666; margin-bottom: 20px;" data-i18n="app_tagline">Luyện thi Kỹ năng đặc định số 2</p>
 
@@ -99,13 +102,13 @@
 
         <form id="loginForm">
     <input type="email" id="email" placeholder="Email" required
-        style="width:100%;padding:12px 12px;margin:8px 0;border:1.5px solid #E7E7E0;border-radius:12px;outline:none;" />
+        style="width:100%;padding:12px 12px;margin:8px 0;border:1.5px solid #C9D9A8;border-radius:12px;outline:none;" />
     
     <input type="password" id="password" data-i18n-ph="ph_password" placeholder="Mật khẩu" required
-        style="width:100%;padding:12px 12px;margin:8px 0;border:1.5px solid #E7E7E0;border-radius:12px;outline:none;" />
+        style="width:100%;padding:12px 12px;margin:8px 0;border:1.5px solid #C9D9A8;border-radius:12px;outline:none;" />
 
     <div style="text-align:right;margin:0 0 2px;">
-        <a href="#" id="forgotLink" data-i18n="forgot_password_link" style="font-size:13px;color:#C8102E;font-weight:600;text-decoration:none;">Quên mật khẩu?</a>
+        <a href="#" id="forgotLink" data-i18n="forgot_password_link" style="font-size:13px;color:#2E7D32;font-weight:600;text-decoration:none;">Quên mật khẩu?</a>
     </div>
 
     <button type="submit" id="loginBtn" data-i18n="btn_login">Đăng nhập</button>
@@ -143,7 +146,7 @@
             <p data-i18n="consent_intro">Đây là lần đầu bạn đăng nhập. Vui lòng đọc và đồng ý với Chính sách bảo mật để tạo tài khoản.</p>
             <label style="display:flex;gap:8px;align-items:flex-start;text-align:left;font-size:14px;line-height:1.5;cursor:pointer;">
                 <input type="checkbox" id="consentCheck" style="width:18px;height:18px;margin-top:2px;flex:none;">
-                <span data-i18n-html="consent_label_html">Tôi đồng ý với <a href="privacy.html" target="_blank" rel="noopener" style="color:#C8102E;font-weight:700;">Chính sách bảo mật</a></span>
+                <span data-i18n-html="consent_label_html">Tôi đồng ý với <a href="privacy.html" target="_blank" rel="noopener" style="color:#2E7D32;font-weight:700;">Chính sách bảo mật</a></span>
             </label>
             <p id="consentMsg" class="link-msg"></p>
             <button type="button" id="consentConfirm" data-i18n="consent_confirm">Đồng ý &amp; tạo tài khoản</button>

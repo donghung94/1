@@ -2,6 +2,7 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
+  <meta name="theme-color" content="#F4F8EC">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <style>html,body{touch-action:manipulation}</style>
     <title>Quản Trị Viên - Tokutei Gino</title>
@@ -73,10 +74,12 @@
             .btn { flex: 1; } /* Nút bấm rộng ra trên mobile */
         }
     </style>
+  <link rel="stylesheet" href="paper.css">
+  <script src="paper.js"></script>
 </head>
-<body>
+<body class="paper">
 
-<div class="container">
+<div class="container p-wide">
     <div class="header">
         <div class="header-top">
             <h2 style="margin:0;">Quản Lý Học Viên 海洋（かいよう）土木（どぼく）</h2>
@@ -86,7 +89,7 @@
         <div class="search-container">
             <input type="text" id="adminSearchInput" placeholder="🔍 Tìm tên, email hoặc mã thành viên (TV0123)...">
             <div class="count-box">
-                Tổng: <strong id="userCount" style="margin-left: 5px; color: #C8102E;">0</strong>
+                Tổng: <strong id="userCount" style="margin-left: 5px; color: #2E7D32;">0</strong>
             </div>
         </div>
     </div>
@@ -182,7 +185,7 @@
             const row = `
                 <tr>
                     <td data-label="Học viên">
-                        <strong>${data.name || 'Học viên mới'}${data.memberCode ? ` <span style="color:#C8102E">(${data.memberCode})</span>` : ''}</strong><br>
+                        <strong>${data.name || 'Học viên mới'}${data.memberCode ? ` <span style="color:#2E7D32">(${data.memberCode})</span>` : ''}</strong><br>
                         <small style="color: #64748b">${data.email}</small>
                     </td>
                     <td data-label="Phân Nhóm">

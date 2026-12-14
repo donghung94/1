@@ -2,6 +2,7 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
+  <meta name="theme-color" content="#F4F8EC">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Cài đặt cá nhân - Tokutei Gino</title>
     <link rel="icon" href="icon-192.png" />
@@ -46,14 +47,17 @@
         .tbn-item.active { color: var(--red); background: var(--cream); }
         .tbn-item:active { transform: translateY(1px); }
     </style>
+  <link rel="stylesheet" href="paper.css">
+  <script src="paper.js"></script>
 </head>
-<body>
+<body class="paper">
 
 <div class="container">
     <div class="g-head">
         <a class="back-link" href="index.html" data-i18n="btn_home">🏠 Trang chủ</a>
         <h1 class="g-title" data-i18n="settings_title">⚙️ Cài đặt cá nhân</h1>
     </div>
+    <div class="p-page-mascot" data-p-mascot="76"></div>
 
     <div id="settings-loading" style="text-align:center;padding:34px 10px;font-weight:700;color:var(--red);">⏳ Đang tải...</div>
 

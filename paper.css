@@ -527,3 +527,38 @@ body.paper .promo-banner{background:var(--p-soft);border:2px dashed var(--p-dash
 body.paper .global-notice-banner{background:var(--p-soft);border:1.5px solid var(--p-border);
   border-radius:16px;color:var(--p-ink)}
 body.paper a.step-btn,body.paper a.contact-btn{color:#fff!important}
+
+/* ===== Round 4 (2026-12-14): whole-app tactile press effects.
+   Anh: "trang chủ click vào các thẻ chưa có hiệu ứng" -> "làm hiệu ứng
+   cho toàn app". Central, body.paper only: Prometric mock (no .paper)
+   and Food pages (no .paper yet) are untouched. UI only. ===== */
+body.paper :is(button,a[href],[onclick],[role="button"],.p-tile,.p-more-tile,
+  .p-set-card,.exam-list a,.opt,.tbn-item,.p-toggle,.lang-card-opt,
+  .p-ind-card,.p-group-tile,.rm-row,.p-chip,.deck-btn,.guide-btn,.contact-btn){
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .16s cubic-bezier(.34,1.4,.64,1),box-shadow .16s ease,filter .16s ease}
+body.paper :is(button,a[href],[onclick],[role="button"],.p-tile,.p-more-tile,
+  .p-set-card,.exam-list a,.opt,.tbn-item,.p-toggle,.lang-card-opt,
+  .p-ind-card,.p-group-tile,.rm-row,.p-chip,.deck-btn,.guide-btn,.contact-btn):active:not(:disabled),
+body.paper .p-pressed{
+  transform:scale(.955) translateY(2px)!important;
+  box-shadow:0 1px 0 rgba(85,139,47,.45),inset 0 0 0 999px rgba(67,160,71,.10)!important;
+  filter:brightness(.985) saturate(1.12)}
+body.paper :is(button,a[href],[onclick],[role="button"],.p-tile,.p-more-tile,
+  .opt,.tbn-item,.p-toggle,.lang-card-opt,.p-ind-card,.p-group-tile):focus-visible{
+  outline:3px dashed var(--p-green-b);outline-offset:2px}
+body.paper .p-tile:active .p-tile-ico,
+body.paper .p-more-tile:active .p-tile-ico{transform:scale(1.18) rotate(-5deg)}
+.p-ripple-wrap{position:absolute;inset:0;overflow:hidden;border-radius:inherit;
+  pointer-events:none;z-index:1}
+.p-ripple{position:absolute;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(67,160,71,.35) 0%,rgba(67,160,71,.12) 55%,transparent 70%);
+  transform:translate(-50%,-50%) scale(0);animation:p-ripple .55s ease-out forwards}
+@keyframes p-ripple{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  body.paper :is(button,a[href],[onclick],[role="button"],.p-tile,.p-more-tile,
+    .p-set-card,.exam-list a,.opt,.tbn-item,.p-toggle,.lang-card-opt,
+    .p-ind-card,.p-group-tile,.rm-row):active,
+  body.paper .p-pressed{transform:none!important;filter:none}
+  .p-ripple{display:none}
+}

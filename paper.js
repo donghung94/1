@@ -80,6 +80,33 @@
     requestAnimationFrame(step);
   }
 
+
+  // Whole-app press ripple (round 4): delegated, body.paper only.
+  var PRESSABLE = 'button,a[href],[onclick],[role="button"],.p-tile,.p-more-tile,' +
+    '.p-set-card,.exam-list a,.opt,.tbn-item,.p-toggle,.lang-card-opt,' +
+    '.p-ind-card,.p-group-tile,.rm-row,.p-chip,.deck-btn,.guide-btn,.contact-btn';
+  document.addEventListener('pointerdown', function (e) {
+    if (reduced || !document.body.classList.contains('paper')) return;
+    var el = e.target.closest ? e.target.closest(PRESSABLE) : null;
+    if (!el || el.disabled) return;
+    el.classList.add('p-pressed');
+    setTimeout(function () { el.classList.remove('p-pressed'); }, 180);
+    var r = el.getBoundingClientRect();
+    if (r.width < 24 || r.height < 18) return;
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    var wrap = document.createElement('span');
+    wrap.className = 'p-ripple-wrap';
+    var rip = document.createElement('span');
+    rip.className = 'p-ripple';
+    var d = Math.max(r.width, r.height) * 2.1;
+    rip.style.width = rip.style.height = d + 'px';
+    rip.style.left = (e.clientX - r.left) + 'px';
+    rip.style.top = (e.clientY - r.top) + 'px';
+    wrap.appendChild(rip);
+    el.appendChild(wrap);
+    setTimeout(function () { wrap.remove(); }, 600);
+  }, { passive: true });
+
   window.Paper = { mascotHTML: mascotHTML, mountMascots: mountMascots, confetti: confetti, countUp: countUp };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { mountMascots(); });
   else mountMascots();

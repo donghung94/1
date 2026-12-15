@@ -334,9 +334,9 @@
     <div class="exam-status" style="display: flex; align-items: center; gap: 10px;">
       <span id="timer" class="timer" style="font-size: 20px; font-weight: bold; color: #C8102E;">60:00</span>
       <button id="submitBtn" class="btn" style="background: #C8102E; color: white; border:none;" data-i18n="btn_submit">Nộp bài</button>
+      <div class="p-exam-progress" id="p-exam-progress" style="display:none"><div class="p-exam-progress-fill" id="p-exam-progress-fill"></div></div>
     </div>
   </div>
-  <div class="p-exam-progress" id="p-exam-progress" style="display:none"><div class="p-exam-progress-fill" id="p-exam-progress-fill"></div></div>
 </header>
       
   <!-- Modal xác nhận bật/tắt đảo câu (thay confirm() mặc định) -->
@@ -574,10 +574,10 @@
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('service-worker.js').catch(function(){});});}</script>
   <style>
-    body { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
-    .tk-bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 950; display: flex; background: rgba(255,255,255,.97); border-top: 1.5px solid #C9A24B; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -4px 16px rgba(20,16,10,.08); font-family: "Be Vietnam Pro","Noto Sans JP",sans-serif; }
-    .tbn-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px; border-radius: 12px; text-decoration: none; color: #5A5A55; font-size: 11.5px; font-weight: 700; }
-    .tbn-item .tbn-ico { font-size: 21px; line-height: 1.15; }
+    body { padding-bottom: calc(54px + env(safe-area-inset-bottom, 0px)); }
+    .tk-bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 950; display: flex; background: rgba(255,255,255,.97); border-top: 1.5px solid #C9A24B; padding: 2px 8px calc(2px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -4px 16px rgba(20,16,10,.08); font-family: "Be Vietnam Pro","Noto Sans JP",sans-serif; }
+    .tbn-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0; padding: 2px 2px; border-radius: 10px; text-decoration: none; color: #5A5A55; font-size: 10.5px; font-weight: 700; line-height: 1.25; }
+    .tbn-item .tbn-ico { font-size: 17px; line-height: 1.1; }
     .tbn-item.active { color: #C8102E; background: #FFF9EE; }
     .tbn-item:active { transform: translateY(1px); }
   </style>

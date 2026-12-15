@@ -595,3 +595,18 @@ body.paper #practice-card-food h2{color:var(--p-green-h)}
 .explain-box rt,.p-explain rt{font-size:.52em;font-weight:400;letter-spacing:0}
 .deck-vocab-term{word-break:keep-all;overflow-wrap:anywhere}
 .p-explain-main,.p-explain-vocab,body.paper .tip{line-height:1.9}
+
+/* Thu gọn đầu trang làm bài (anh yêu cầu 2026-12-15): header thấp hơn,
+   thanh tiến trình nằm cùng hàng đồng hồ + nút Nộp bài, bên phải nút */
+body.paper .header{padding:calc(6px + env(safe-area-inset-top,0px)) 14px 7px!important}
+body.paper .header .logo{width:30px;height:30px;border-radius:9px}
+body.paper .header .brand-name{font-size:15px;line-height:1.2}
+body.paper .header .subtitle{font-size:12px;line-height:1.25}
+body.paper .header .btn-home{padding:6px 12px;font-size:13px}
+body.paper .header-bottom{margin-top:6px!important;gap:10px}
+body.paper .exam-status{flex:1;min-width:0}
+body.paper .timer{font-size:17px!important}
+body.paper #submitBtn{padding:7px 16px;font-size:14px;white-space:nowrap}
+body.paper .p-exam-progress{flex:1;min-width:48px;height:8px;margin:0}
+body.paper .p-toggles{margin-bottom:10px}
+body.paper .p-toggle{padding:6px 4px}

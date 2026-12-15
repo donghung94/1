@@ -1,14 +1,17 @@
 (function () {
   const t = (k, v) => (window.I18N && window.I18N.t) ? window.I18N.t(k, v) : k;
   const LANG = (window.I18N && window.I18N.getLang) ? window.I18N.getLang() : 'vi';
+  function qtr(q) { return (window.QTR && window.QTR[LANG] && q) ? window.QTR[LANG][q.q] : null; }
   function pickExplain(q) {
     if (!q) return "";
+    const tr = qtr(q); if (tr && tr.e) return tr.e;
     if (LANG === 'id' && q.explain_id) return q.explain_id;
     if (LANG === 'en' && q.explain_en) return q.explain_en;
     return q.explain || "";
   }
   function pickVi(q) {
     if (!q) return { text: "", translated: false };
+    const tr = qtr(q); if (tr && tr.v) return { text: tr.v, translated: true };
     if (LANG === 'id' && q.vi_id) return { text: q.vi_id, translated: true };
     if (LANG === 'en' && q.vi_en) return { text: q.vi_en, translated: true };
     const fix = (window.QUESTION_VI_FIX || {})[q.q];
@@ -16,9 +19,16 @@
   }
   function pickTip(q) {
     if (!q) return "";
+    const tr = qtr(q); if (tr && tr.t) return tr.t;
     if (LANG === 'id' && q.tip_id) return q.tip_id;
     if (LANG === 'en' && q.tip_en) return q.tip_en;
     return q.tip || "";
+  }
+  if (['id','en','tl','my','ne','km','zh'].indexOf(LANG) >= 0 && !(window.QTR && window.QTR[LANG])) {
+    const sc = document.createElement('script');
+    sc.src = 'qtr-' + LANG + '.js';
+    sc.onload = () => { try { if (typeof render === 'function') render(); } catch (e) {} };
+    document.head.appendChild(sc);
   }
   const $ = (sel) => document.querySelector(sel);
   const params = new URLSearchParams(location.search);
@@ -453,11 +463,11 @@
   function splitVocab(explain) {
     if (!explain) return { main: explain || "", vocab: null };
     const lines = String(explain).split('\n');
-    const idx = lines.findIndex(l => /^Từ vựng\s*:/.test(l.trim()));
+    const idx = lines.findIndex(l => /^(Từ vựng|Kosakata|Vocabulary|Bokabularyo|ဝေါဟာရ|शब्दावली|វាក្យសព្ទ|词汇)\s*:/.test(l.trim()));
     if (idx < 0) return { main: explain, vocab: null };
     const main = lines.slice(0, idx).join('\n').trim();
     const vocabLines = lines.slice(idx + 1).map(s => s.trim()).filter(Boolean);
-    const rest = lines[idx].trim().replace(/^Từ vựng\s*:\s*/, '');
+    const rest = lines[idx].trim().replace(/^(Từ vựng|Kosakata|Vocabulary|Bokabularyo|ဝေါဟာရ|शब्दावली|វាក្យសព្ទ|词汇)\s*:\s*/, '');
     if (rest && rest !== lines[idx].trim()) vocabLines.unshift(rest);
     return { main, vocab: vocabLines.length ? vocabLines : null };
   }
@@ -630,7 +640,7 @@
   function answerGloss(q, opText) {
     // Dữ liệu dịch từng đáp án (answer-vi.js) — đủ 100% đáp án; phần Từ vựng
     // chỉ còn là dự phòng cho câu học viên tự thêm (Bộ câu của tôi).
-    const direct = (window.ANSWER_VI || {})[stripForGloss(opText)];
+    const direct = LANG === 'vi' ? (window.ANSWER_VI || {})[stripForGloss(opText)] : null;
     if (direct) return direct;
     const parts = splitVocab(pickExplain(q));
     if (!parts.vocab) return "";

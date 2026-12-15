@@ -456,7 +456,6 @@
         <div class="p-chip p-streak-chip">🔥 0</div>
         <div class="p-chip p-today-chip">✅ 0</div>
       </div>
-      <button type="button" class="p-big-btn p-history-btn" data-i18n="p_view_history">📖 Xem lịch sử</button>
     </div>
   </div>
   <!-- 👋 KHỐI KHÁCH: chỉ hiện khi CHƯA đăng nhập (script chính bật lên ở nhánh khách);
@@ -494,7 +493,6 @@
         <div class="p-chip p-streak-chip">🔥 0</div>
         <div class="p-chip p-today-chip">✅ 0</div>
       </div>
-      <button type="button" class="p-big-btn p-history-btn" data-i18n="p_view_history">📖 Xem lịch sử</button>
     </div>
   </div>
   <a href="index.html?change=1" class="lang-switch" data-i18n="lang_switch">🌐 Ngôn ngữ</a>
@@ -1223,7 +1221,6 @@
   }
   var seeAll = document.getElementById('p-see-all');
   if (seeAll) seeAll.addEventListener('click', expandHistory);
-  document.querySelectorAll('.p-history-btn').forEach(function (b) { b.addEventListener('click', expandHistory); });
 
   window.__paperHomeUpdate = function (raw) {
     var prog = (raw && typeof raw === 'object') ? raw : {};

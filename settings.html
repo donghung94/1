@@ -38,6 +38,20 @@
         .acct-btn:active{transform:translateY(1px)}
         .acct-btn.danger{color:#C8102E;border-color:#C8102E;background:#FDF3F4}
         .acct-btn[disabled]{opacity:.6;cursor:wait}
+
+        .set-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px dashed var(--line);font-size:14.5px;font-weight:700}
+        .set-row:first-of-type{border-top:none}
+        .set-link{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 2px;border-top:1px dashed var(--line);font-size:14.5px;font-weight:700;color:var(--ink);text-decoration:none}
+        .set-link:first-of-type{border-top:none}
+        .set-link .arr{color:var(--ink-3);font-weight:800}
+        .lang-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 6px}
+        .lang-opt{padding:10px 8px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-family:inherit;font-weight:700;font-size:13.5px;cursor:pointer;color:var(--ink)}
+        .lang-opt.on{border-color:#43A047;background:#E8F3D6;color:#2E7D32}
+        .set-switch{position:relative;width:50px;height:28px;flex:none;border-radius:999px;border:1.5px solid var(--line);background:#E7E7E0;cursor:pointer;padding:0}
+        .set-switch::after{content:'';position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:left .18s}
+        .set-switch.on{background:#43A047;border-color:#43A047}
+        .set-switch.on::after{left:24px}
+        .set-note{margin:8px 0 0;font-size:13px;color:var(--ink-2);line-height:1.55}
         .acct-msg{margin:10px 0 0;font-size:13.5px;line-height:1.55}
         .acct-msg.err{color:#A50D26;font-weight:700}
         /* ===== Thanh điều hướng dưới ===== */
@@ -82,6 +96,49 @@
         <div class="prof-row"><span class="k" data-i18n="settings_group">Nhóm ngành</span><span class="v" id="prof-group">—</span></div>
     </div>
 
+
+    <!-- Học tập: ngôn ngữ / ngành-nhóm / mặc định làm bài (bổ sung 2026-12-15) -->
+    <div class="step" id="learn-section">
+        <h2 data-i18n="set_learn_title">📚 Học tập</h2>
+        <div class="set-row" style="border-top:none"><span data-i18n="set_lang">🌐 Ngôn ngữ giao diện</span></div>
+        <div class="lang-grid" id="lang-grid"></div>
+        <a class="set-link" href="index.html?change=1"><span data-i18n="set_group_change">🏭 Đổi ngành / nhóm thi</span><span class="arr">›</span></a>
+        <div class="set-row"><span data-i18n="set_defaults">Mặc định khi làm bài</span></div>
+        <div class="set-row"><span data-i18n="set_tgl_furigana">あ Furigana trên chữ Hán</span><button type="button" class="set-switch" id="tgl-furigana" aria-label="furigana"></button></div>
+        <div class="set-row"><span data-i18n="set_tgl_explain">💡 Hiện giải thích</span><button type="button" class="set-switch" id="tgl-explain" aria-label="explain"></button></div>
+        <div class="set-row"><span data-i18n="set_tgl_translate">🌐 Hiện bản dịch</span><button type="button" class="set-switch" id="tgl-translate" aria-label="translate"></button></div>
+        <div class="set-row"><span data-i18n="set_tgl_shuffle">🔀 Đảo đề (Premium)</span><button type="button" class="set-switch" id="tgl-shuffle" aria-label="shuffle"></button></div>
+    </div>
+
+    <!-- Premium: trạng thái + khôi phục giao dịch (luồng Restore sẵn ở premium.html) -->
+    <div class="step" id="premium-section">
+        <h2 data-i18n="set_premium_title">⭐ Premium</h2>
+        <div class="prof-row" style="border-top:none"><span class="k">Premium</span><span class="v" id="set-premium-status">—</span></div>
+        <a class="acct-btn" href="premium.html" style="text-decoration:none;margin-top:10px;" data-i18n="premium_restore_btn">Khôi phục giao dịch đã mua</a>
+        <p class="set-note" data-i18n="set_restore_note">Khôi phục giao dịch Apple trong app iOS (đổi máy / đăng nhập lại).</p>
+    </div>
+
+    <!-- Hỗ trợ -->
+    <div class="step" id="support-section">
+        <h2 data-i18n="set_support_title">💬 Hỗ trợ</h2>
+        <a class="set-link" href="chat.html" style="border-top:none"><span data-i18n="chat_inapp">💬 Chat trong app với Admin</span><span class="arr">›</span></a>
+        <a class="set-link" id="sup-zalo" href="https://zalo.me/07090778422" target="_blank" rel="noopener"><span>Zalo</span><span class="arr">›</span></a>
+        <a class="set-link" id="sup-fb" href="https://www.facebook.com/61585194247868" target="_blank" rel="noopener"><span>Facebook</span><span class="arr">›</span></a>
+        <a class="set-link" id="sup-line" href="https://line.me/ti/p/nongaphao" target="_blank" rel="noopener"><span>LINE</span><span class="arr">›</span></a>
+        <a class="set-link" href="https://apps.apple.com/app/tokutei-gino/id6838739442?action=write-review" target="_blank" rel="noopener"><span data-i18n="set_rate_app">⭐ Đánh giá app 5 sao</span><span class="arr">›</span></a>
+        <a class="set-link" href="terms.html"><span data-i18n="footer_terms">Điều khoản sử dụng</span><span class="arr">›</span></a>
+        <a class="set-link" href="privacy.html"><span data-i18n="footer_privacy">Chính sách bảo mật</span><span class="arr">›</span></a>
+        <a class="set-link" href="refund.html"><span data-i18n="footer_refund">Chính sách hoàn tiền</span><span class="arr">›</span></a>
+    </div>
+
+    <!-- Tiến độ + phiên bản -->
+    <div class="step" id="progress-section">
+        <button class="acct-btn" id="btn-reset-progress" type="button" data-i18n="set_reset_progress">🧹 Xóa tiến độ học</button>
+        <p class="acct-msg" id="reset-msg"></p>
+        <div class="prof-row"><span class="k" data-i18n="set_member_code">Mã thành viên</span><span class="v" id="set-member-code">—</span></div>
+        <div class="prof-row"><span class="k" data-i18n="set_version">Phiên bản app</span><span class="v">1.0.2</span></div>
+    </div>
+
     <!-- Tài khoản: Đăng xuất + Xóa tài khoản (chuyển từ trang chủ sang đây) -->
     <div class="step" id="account-section" style="display:none">
         <h2 data-i18n="account_title">👤 Tài khoản</h2>
@@ -101,10 +158,45 @@
     <a href="settings.html" class="tbn-item active"><span class="tbn-ico">⚙️</span><span data-i18n="nav_settings">Cài đặt</span></a>
 </nav>
 
+<script>
+    const LANGS = [['vi','🇻🇳 Tiếng Việt'],['id','🇮🇩 Indonesia'],['en','🇬🇧 English'],['zh','🇨🇳 中文简体'],['tl','🇵🇭 Tagalog'],['my','🇲🇲 မြန်မာ'],['ne','🇳🇵 नेपाली'],['km','🇰🇭 ខ្មែរ']];
+    (function wireLang() {
+        const grid = document.getElementById('lang-grid');
+        if (!grid || !window.I18N) return;
+        LANGS.forEach(([code, label]) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'lang-opt'; b.textContent = label; b.dataset.lang = code;
+            b.addEventListener('click', async () => {
+                window.I18N.setLang(code); // ghi app_lang + vẽ lại chữ
+                grid.querySelectorAll('.lang-opt').forEach(x => x.classList.toggle('on', x.dataset.lang === code));
+                if (window.__tkSaveLang) window.__tkSaveLang(code);
+            });
+            grid.appendChild(b);
+        });
+        const cur = window.I18N.getLang();
+        grid.querySelectorAll('.lang-opt').forEach(x => x.classList.toggle('on', x.dataset.lang === cur));
+    })();
+    (function wireToggles() {
+        // Dùng đúng khóa localStorage trang làm bài đang dùng
+        const defs = [['tgl-furigana','tk_tgl_furigana',true],['tgl-explain','tk_tgl_explain',true],
+                      ['tgl-translate','tk_tgl_translate',true],['tgl-shuffle','user_shuffle',false]];
+        defs.forEach(([id, key, dflt]) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const get = () => { try { const v = localStorage.getItem(key); return v === null ? dflt : v === 'true'; } catch (e) { return dflt; } };
+            el.classList.toggle('on', get());
+            el.addEventListener('click', () => {
+                const next = !get();
+                try { localStorage.setItem(key, String(next)); } catch (e) {}
+                el.classList.toggle('on', next);
+            });
+        });
+    })();
+</script>
 <script type="module">
     import { auth, logout, db } from "./firebase.js";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-    import { doc, getDoc, deleteDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+    import { doc, getDoc, setDoc, deleteDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
     // ===== XÓA TÀI KHOẢN (Apple Guideline 5.1.1 — chuyển nguyên từ index.html) =====
     let deletingAccount = false;
@@ -162,6 +254,46 @@
         }
     }
 
+
+    // ===== BỔ SUNG 2026-12-15: ngôn ngữ / mặc định / hỗ trợ / xóa tiến độ =====
+    (async function wireContacts() {
+        // Link hỗ trợ lấy từ Firestore config/contacts như premium.html, lỗi thì giữ mặc định
+        try {
+            const snap = await getDoc(doc(db, 'config', 'contacts'));
+            if (!snap.exists()) return;
+            const cfg = snap.data() || {};
+            const set = (id, url) => { const a = document.getElementById(id); if (a && url) a.href = url; };
+            set('sup-zalo', cfg.zalo); set('sup-fb', cfg.facebook); set('sup-line', cfg.line);
+        } catch (e) {}
+    })();
+    (function wireReset() {
+        const btn = document.getElementById('btn-reset-progress');
+        if (!btn) return;
+        btn.addEventListener('click', async () => {
+            if (!confirm(t('set_reset_confirm'))) return;
+            if (!confirm(t('set_reset_confirm'))) return; // xác nhận 2 bước
+            const empty = { sets: {}, mockHistory: [], wrong: {} };
+            const u = auth.currentUser;
+            try {
+                if (u) {
+                    await setDoc(doc(db, "users", u.uid), { exam_progress: empty }, { merge: true });
+                    try { localStorage.removeItem('exam_progress_' + u.uid); } catch (e) {}
+                } else {
+                    try { localStorage.removeItem('exam_progress_guest'); } catch (e) {}
+                }
+                const m = document.getElementById('reset-msg');
+                if (m) { m.textContent = t('set_reset_done'); m.className = 'acct-msg'; }
+            } catch (e) {
+                const m = document.getElementById('reset-msg');
+                if (m) { m.textContent = '⚠️ ' + ((e && e.code) || 'error'); m.className = 'acct-msg err'; }
+            }
+        });
+    })();
+
+    window.__tkSaveLang = async (code) => {
+        const u = auth.currentUser;
+        if (u) { try { await setDoc(doc(db, "users", u.uid), { lang: code }, { merge: true }); } catch (e) {} }
+    };
     onAuthStateChanged(auth, async (user) => {
         const loading = document.getElementById('settings-loading');
         if (loading) loading.style.display = 'none';
@@ -200,6 +332,10 @@
             chip.classList.add('premium');
         }
         document.getElementById('settings-profile').style.display = 'block';
+        const ps = document.getElementById('set-premium-status');
+        if (ps) ps.textContent = chip.textContent;
+        const mc = document.getElementById('set-member-code');
+        if (mc) mc.textContent = data.memberCode || '—';
 
         const acctSection = document.getElementById('account-section');
         acctSection.style.display = 'block';

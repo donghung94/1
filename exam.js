@@ -563,6 +563,8 @@
   }
 
   function applyFuriganaToPage() {
+    // Công tắc furigana trong Cài đặt (mặc định BẬT theo quy tắc của anh)
+    try { if (localStorage.getItem('tk_tgl_furigana') === 'false') return; } catch (e) {}
     document.querySelectorAll(".q-text, .opt, .answer-line, .explain-box, #explainBox, .p-explain").forEach(el => {
       el.innerHTML = convertFurigana(el.innerHTML);
     });

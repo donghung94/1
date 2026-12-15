@@ -557,13 +557,13 @@
   function convertFurigana(text) {
     if (!text) return text;
     return text.replace(
-      /([一-龯々〆ヶ]+)\s*[（(]([^）)]+)[）)]/g,
+      /([一-龯々〆ヶ][一-龯々〆ヶぁ-んァ-ヶー]*)\s*[（(]([ぁ-んァ-ヶー]+)[）)]/g,
       (m, kanji, kana) => `<ruby>${kanji}<rt>${kana}</rt></ruby>`
     );
   }
 
   function applyFuriganaToPage() {
-    document.querySelectorAll(".q-text, .opt, .answer-line, .explain-box").forEach(el => {
+    document.querySelectorAll(".q-text, .opt, .answer-line, .explain-box, #explainBox, .p-explain").forEach(el => {
       el.innerHTML = convertFurigana(el.innerHTML);
     });
   }
@@ -714,7 +714,7 @@
         <button class="btn" id="backBtn" ${cur===0?"disabled":""}>${t("btn_back")}</button>
         <button class="btn" id="nextBtn" ${cur===questions.length-1?"disabled":""}>${t("btn_next")}</button>
       </div>
-      <div id="explainBox" style="display:${hasAnswered && paperToggles().explain ? "block" : "none"};">
+      <div id="explainBox" class="explain-box" style="display:${hasAnswered && paperToggles().explain ? "block" : "none"};">
         ${paperExplainHTML(q)}
       </div>
     ` : IS_DECK ? `

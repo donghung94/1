@@ -588,3 +588,10 @@ body.paper .fc-btn{border-radius:16px;box-shadow:0 4px 0 var(--p-border)}
 body.paper .fc-btn.known{background:var(--p-green);color:#fff;box-shadow:0 4px 0 #1B5E20}
 body.paper .fc-btn.unknown{background:#FFEBEE;color:#C62828;border:2px solid var(--p-red-b);box-shadow:0 4px 0 var(--p-red-b)}
 body.paper #practice-card-food h2{color:var(--p-green-h)}
+
+/* Furigana ruby trong giải thích/từ vựng/mẹo nhớ: chữ đọc nằm trên chữ Hán,
+   không tách từ giữa chừng khi xuống dòng */
+.explain-box ruby,.p-explain ruby{white-space:nowrap}
+.explain-box rt,.p-explain rt{font-size:.52em;font-weight:400;letter-spacing:0}
+.deck-vocab-term{word-break:keep-all;overflow-wrap:anywhere}
+.p-explain-main,.p-explain-vocab,body.paper .tip{line-height:1.9}

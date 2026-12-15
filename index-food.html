@@ -526,7 +526,7 @@
   </style>
   <nav class="ind-tabs">
     <a href="index-food.html" class="ind-tab active" data-i18n="tab_exams">📝 Đề thi</a>
-    <a href="#materials" class="ind-tab" data-i18n="tab_materials">📚 Tài liệu</a>
+    <a href="tai-lieu.html" class="ind-tab" data-i18n="tab_materials">📚 Tài liệu</a>
     <a href="vocab-food.html" class="ind-tab" data-i18n="tab_vocab">🔤 Từ vựng</a>
   </nav>
   <!-- 🛠️ Nút Bảng điều khiển Admin — chỉ hiện khi role === 'admin' (mặc định ẩn;
@@ -568,7 +568,7 @@
     <div class="p-grid p-anim">
       <button type="button" class="p-more-tile" data-p-open="food"><span class="p-tile-ico">🍱</span><span class="p-tile-name" data-i18n="p_food_sets">Đề thực phẩm</span><span class="p-tile-sub" data-i18n="p_food_sets_sub">19 bộ · 950 câu</span></button>
       <a class="p-more-tile" href="vocab-food.html"><span class="p-tile-ico">🗂️</span><span class="p-tile-name" data-i18n="p_vocab_short">Từ vựng</span></a>
-      <a class="p-more-tile" href="#materials"><span class="p-tile-ico">📚</span><span class="p-tile-name" data-i18n="tab_materials">📚 Tài liệu</span><span class="p-tile-sub">OTAFF · PDF</span></a>
+      <a class="p-more-tile" href="tai-lieu.html"><span class="p-tile-ico">📚</span><span class="p-tile-name" data-i18n="tab_materials">📚 Tài liệu</span><span class="p-tile-sub">OTAFF · PDF</span></a>
       <a class="p-more-tile" href="exam.html?wrong=1&ind=tp"><span class="p-tile-ico">📕</span><span class="p-tile-name" data-i18n="p_deck_short">Sổ câu sai</span><span class="p-deck-count-num" id="deck-count"></span></a>
       <a class="p-more-tile" href="my-questions.html"><span class="p-tile-ico">✏️</span><span class="p-tile-name" data-i18n="p_mine_short">Bộ câu của tôi</span></a>
       <a class="p-more-tile" href="dang-ky.html"><span class="p-tile-ico">📝</span><span class="p-tile-name" data-i18n="reg_btn">📝 Hướng dẫn đăng ký thi</span></a>
@@ -731,18 +731,6 @@
       <li><a href="exam.html?practice=food_19" data-i18n-html="food_19_html">Đề cuối – Ôn tập tổng hợp (50 câu)</a></li>
     </ul>
   </div>
-  <section id="materials" class="materials-sec">
-    <h2 class="board-section-title" data-i18n="materials_heading">📚 Tài liệu chuyên ngành Thực phẩm</h2>
-    <a class="mat-card" href="https://pub-0607caf5edbd46e886725b0de2195f0f.r2.dev/food2-docs/Tai-lieu-on-thi-Tokutei-Ginou-2-Thuc-pham.pdf" target="_blank" rel="noopener">
-      <span style="font-size:24px;">📕</span>
-      <span><span data-i18n="materials_pdf_title">Bộ tài liệu ôn thi + từ vựng theo chủ đề (PDF)</span><br><small data-i18n="materials_pdf_desc">Từ vựng trích từ 19 đề mô phỏng, chia theo chủ đề, kèm hướng dẫn tài liệu chính thức của kỳ thi.</small></span>
-    </a>
-    <h3 style="margin:18px 2px 4px; font-size:15px;" data-i18n="materials_official_heading">Tài liệu chính thức (miễn phí)</h3>
-    <a class="mat-card" href="https://otaff.or.jp/tokutei/wp-content/uploads/2026/04/2026特定技能2号学習用テキスト第3.01版-2.pdf" target="_blank" rel="noopener"><span style="font-size:22px;">📘</span><span data-i18n="mat_otaff_text2">Giáo trình chính thức Tokutei số 2 (OTAFF) — PDF</span></a>
-    <a class="mat-card" href="https://otaff.or.jp/tokutei/insyoku-2/" target="_blank" rel="noopener"><span style="font-size:22px;">📋</span><span data-i18n="mat_otaff_guide">Hướng dẫn kỳ thi (OTAFF)</span></a>
-    <a class="mat-card" href="https://otaff.or.jp/tokutei/wp-content/uploads/2026/04/2026特定技能1号テキストVer5.1-0416.pdf" target="_blank" rel="noopener"><span style="font-size:22px;">📗</span><span data-i18n="mat_otaff_text1">Giáo trình Tokutei số 1 (OTAFF) — nền tảng</span></a>
-    <a class="mat-card" href="https://www.maff.go.jp/j/shokusan/sanki/soumu/tokuteiginou.html" target="_blank" rel="noopener"><span style="font-size:22px;">🏛️</span><span data-i18n="mat_maff">Cổng thông tin Bộ Nông lâm thủy sản Nhật Bản</span></a>
-  </section>
 
   <!-- Chân trang pháp lý (chuẩn bị thông báo Bộ Công Thương) -->
   <!-- TODO: thông tin đăng ký kinh doanh (tên chủ thể, địa chỉ, mã số thuế, số GCN ĐKKD) sẽ bổ sung tại đây sau khi hoàn tất thủ tục -->

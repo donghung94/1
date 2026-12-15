@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Tài liệu - Tokutei Gino</title>
+  <link rel="icon" href="icon-192.png">
+  <meta name="theme-color" content="#F4F8EC">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="paper.css">
+  <script src="paper.js"></script>
+  <script src="i18n.js"></script>
+  <style>
+    body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+    .tl-wrap { max-width:640px; margin:auto; padding:14px 14px 8px; }
+    .tl-head { display:flex; align-items:center; gap:12px; margin:4px 0 6px; }
+    .tl-back { display:inline-flex; align-items:center; gap:6px; padding:9px 13px; border-radius:999px; background:#FFFDF6; border:1.5px solid #B5CC8C; color:#2E7D32; font-weight:700; font-size:13px; text-decoration:none; white-space:nowrap; }
+    .materials-sec { margin:10px 0 8px; }
+    .mat-card { display:flex; gap:12px; align-items:center; background:#FFFDF6; border:1.5px solid #C9D9A8; border-radius:14px; padding:13px 14px; margin:9px 0; text-decoration:none; color:#37451F; font-weight:600; font-size:14.5px; box-shadow:0 3px 0 #DCE8C8; }
+    .mat-card small { color:#7A8B57; font-weight:500; }
+    .mat-card:active { transform: translateY(1px); }
+    .tk-bottom-nav { position:fixed; left:0; right:0; bottom:0; z-index:950; display:flex; background:rgba(255,253,246,.97); border-top:1.5px solid #C9D9A8; padding:6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); box-shadow:0 -4px 16px rgba(55,69,31,.08); font-family:"Be Vietnam Pro","Noto Sans JP",sans-serif; }
+    .tbn-item { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:5px 2px; border-radius:12px; text-decoration:none; color:#7A8B57; font-size:11.5px; font-weight:700; }
+    .tbn-item .tbn-ico { font-size:21px; line-height:1.15; }
+    .tbn-item.active { color:#2E7D32; background:#E8F3D6; }
+  </style>
+</head>
+<body class="mono paper">
+<main class="tl-wrap">
+  <div class="tl-head">
+    <a class="tl-back" href="index-food.html" data-i18n="btn_home">🏠 Trang chủ</a>
+  </div>
+  <section id="materials" class="materials-sec">
+    <h2 class="board-section-title" data-i18n="materials_heading">📚 Tài liệu chuyên ngành Thực phẩm</h2>
+    <a class="mat-card" href="https://pub-0607caf5edbd46e886725b0de2195f0f.r2.dev/food2-docs/Tai-lieu-on-thi-Tokutei-Ginou-2-Thuc-pham.pdf" target="_blank" rel="noopener">
+      <span style="font-size:24px;">📕</span>
+      <span><span data-i18n="materials_pdf_title">Bộ tài liệu ôn thi + từ vựng theo chủ đề (PDF)</span><br><small data-i18n="materials_pdf_desc">Từ vựng trích từ 19 đề mô phỏng, chia theo chủ đề, kèm hướng dẫn tài liệu chính thức của kỳ thi.</small></span>
+    </a>
+    <h3 style="margin:18px 2px 4px; font-size:15px;" data-i18n="materials_official_heading">Tài liệu chính thức (miễn phí)</h3>
+    <a class="mat-card" href="https://otaff.or.jp/tokutei/wp-content/uploads/2026/04/2026特定技能2号学習用テキスト第3.01版-2.pdf" target="_blank" rel="noopener"><span style="font-size:22px;">📘</span><span data-i18n="mat_otaff_text2">Giáo trình chính thức Tokutei số 2 (OTAFF) — PDF</span></a>
+    <a class="mat-card" href="https://otaff.or.jp/tokutei/insyoku-2/" target="_blank" rel="noopener"><span style="font-size:22px;">📋</span><span data-i18n="mat_otaff_guide">Hướng dẫn kỳ thi (OTAFF)</span></a>
+    <a class="mat-card" href="https://otaff.or.jp/tokutei/wp-content/uploads/2026/04/2026特定技能1号テキストVer5.1-0416.pdf" target="_blank" rel="noopener"><span style="font-size:22px;">📗</span><span data-i18n="mat_otaff_text1">Giáo trình Tokutei số 1 (OTAFF) — nền tảng</span></a>
+    <a class="mat-card" href="https://www.maff.go.jp/j/shokusan/sanki/soumu/tokuteiginou.html" target="_blank" rel="noopener"><span style="font-size:22px;">🏛️</span><span data-i18n="mat_maff">Cổng thông tin Bộ Nông lâm thủy sản Nhật Bản</span></a>
+  </section>
+</main>
+<nav class="tk-bottom-nav">
+  <a href="premium.html?ind=tp" class="tbn-item"><span class="tbn-ico">⭐</span><span data-i18n="nav_upgrade">Nâng cấp</span></a>
+  <a href="index-food.html" class="tbn-item"><span class="tbn-ico">🏠</span><span data-i18n="nav_home">Trang chủ</span></a>
+  <a href="settings.html" class="tbn-item"><span class="tbn-ico">⚙️</span><span data-i18n="nav_settings">Cài đặt</span></a>
+</nav>
+</body>
+</html>

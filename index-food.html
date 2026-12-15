@@ -559,31 +559,23 @@
   <!-- 🎯 GIẤY CHIBI Thực phẩm: chọn chức năng + lịch sử + học thêm (anh chốt 2026-12-14) -->
   <div id="p-home-sections">
     <div class="p-section-title" data-i18n="p_choose_func">🎯 Chọn chức năng</div>
-    <div class="p-tiles p-anim">
-      <button type="button" class="p-tile" data-p-open="food">
-        <span class="p-tile-ico">🍱</span>
-        <span class="p-tile-name" data-i18n="p_food_sets">Đề thực phẩm</span>
-        <span class="p-tile-sub" data-i18n="p_food_sets_sub">19 bộ · 950 câu</span>
-      </button>
-      <a class="p-tile" href="vocab-food.html">
-        <span class="p-tile-ico">🗂️</span>
-        <span class="p-tile-name" data-i18n="p_vocab_short">Từ vựng</span>
-        <span class="p-tile-sub" data-i18n="tab_vocab">🔤 Từ vựng</span>
-      </a>
-      <a class="p-tile" href="#materials">
-        <span class="p-tile-ico">📚</span>
-        <span class="p-tile-name" data-i18n="tab_materials">📚 Tài liệu</span>
-        <span class="p-tile-sub">OTAFF · PDF</span>
-      </a>
+<style>
+.p-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.p-grid .p-more-tile{padding:16px 4px 12px}
+.p-grid .p-tile-ico{font-size:34px}
+.p-grid .p-tile-sub{display:block;font-size:11px;color:var(--p-muted,#7A8B57);margin-top:3px;font-weight:600}
+</style>
+    <div class="p-grid p-anim">
+      <button type="button" class="p-more-tile" data-p-open="food"><span class="p-tile-ico">🍱</span><span class="p-tile-name" data-i18n="p_food_sets">Đề thực phẩm</span><span class="p-tile-sub" data-i18n="p_food_sets_sub">19 bộ · 950 câu</span></button>
+      <a class="p-more-tile" href="vocab-food.html"><span class="p-tile-ico">🗂️</span><span class="p-tile-name" data-i18n="p_vocab_short">Từ vựng</span></a>
+      <a class="p-more-tile" href="#materials"><span class="p-tile-ico">📚</span><span class="p-tile-name" data-i18n="tab_materials">📚 Tài liệu</span><span class="p-tile-sub">OTAFF · PDF</span></a>
+      <a class="p-more-tile" href="exam.html?wrong=1&ind=tp"><span class="p-tile-ico">📕</span><span class="p-tile-name" data-i18n="p_deck_short">Sổ câu sai</span><span class="p-deck-count-num" id="deck-count"></span></a>
+      <a class="p-more-tile" href="my-questions.html"><span class="p-tile-ico">✏️</span><span class="p-tile-name" data-i18n="p_mine_short">Bộ câu của tôi</span></a>
+      <a class="p-more-tile" href="dang-ky.html"><span class="p-tile-ico">📝</span><span class="p-tile-name" data-i18n="reg_btn">📝 Hướng dẫn đăng ký thi</span></a>
+      <a class="p-more-tile" href="guide.html"><span class="p-tile-ico">🗺️</span><span class="p-tile-name" data-i18n="guide_btn">🗺️ Lộ trình học</span></a>
     </div>
     <div class="p-section-title"><span data-i18n="p_history_title">🕘 Lịch sử luyện đề</span><button type="button" class="p-see-all" id="p-see-all" data-i18n="p_see_all">Xem tất cả ›</button></div>
     <div class="p-hist-card p-anim" id="p-history-card"></div>
-    <div class="p-section-title" data-i18n="p_learn_more">🎒 Học thêm</div>
-    <div class="p-more-row p-anim">
-      <a class="p-more-tile" href="vocab-food.html"><span class="p-tile-ico">🗂️</span><span class="p-tile-name" data-i18n="p_vocab_short">Từ vựng</span></a>
-      <a class="p-more-tile" href="exam.html?wrong=1&ind=tp"><span class="p-tile-ico">📕</span><span class="p-tile-name" data-i18n="p_deck_short">Sổ câu sai</span><span class="p-deck-count-num"></span></a>
-      <a class="p-more-tile" href="my-questions.html"><span class="p-tile-ico">✏️</span><span class="p-tile-name" data-i18n="p_mine_short">Bộ câu của tôi</span></a>
-    </div>
   </div>
   <div id="p-list-head" class="p-list-head" style="display:none">
     <button type="button" class="p-back" id="p-list-back" aria-label="Back">‹</button>
@@ -637,11 +629,9 @@
        Số đếm do script chính điền từ exam_progress.wrong — khách tính từ
        localStorage của máy, học viên tính từ hồ sơ Firestore của mình.
        Bấm vào -> buổi ôn exam.html?wrong=1: đúng thì ra khỏi sổ, sai thì ở lại. -->
-  <a href="exam.html?wrong=1&ind=tp" class="deck-btn"><span data-i18n="deck_btn">📕 Sổ câu sai</span><span id="deck-count"></span><span class="deck-chevron" aria-hidden="true">›</span></a>
 
   <!-- 📝 Nút BỘ CÂU CỦA TÔI: trang quản lý câu học viên tự thêm (my-questions.html)
        — thêm câu riêng, luyện tập như đề thường, sai thì vào Sổ câu sai. -->
-  <a href="my-questions.html" class="deck-btn"><span data-i18n="mine_btn">📝 Bộ câu của tôi</span><span class="deck-chevron" aria-hidden="true">›</span></a>
 
   <!-- 💬 Nút CHAT NỔI: mặc định trỏ trang đăng nhập (cho khách); module xác thực
        bên dưới sẽ đổi sang chat.html khi đã đăng nhập + hiện số tin chưa đọc -->

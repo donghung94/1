@@ -1237,13 +1237,20 @@
     document.querySelectorAll('.p-today-chip').forEach(function (el) {
       el.textContent = window.t ? t('p_today', { n: todayN }) : '✅ ' + todayN;
     });
-    // Lịch sử: history mới, fallback mockHistory cũ
+    // Lịch sử: gộp history + mockHistory cũ (thi thử Prometric trước đây chỉ
+    // ghi mockHistory), sắp xếp mới nhất trước, khử trùng cùng at+score+total
+    // (exam.js thi thử ghi cả hai danh sách cùng thời điểm).
     var hist = Array.isArray(prog.history) ? prog.history.slice() : [];
-    if (!hist.length && Array.isArray(prog.mockHistory)) {
-      hist = prog.mockHistory.map(function (m) {
-        return { at: m.at, kind: 'mock', name: window.t ? t('p_hist_mock') : 'Mock', score: m.score, total: m.total };
+    if (Array.isArray(prog.mockHistory)) {
+      var seen = {};
+      hist.forEach(function (h) { seen[h.at + '|' + h.score + '|' + h.total] = 1; });
+      prog.mockHistory.forEach(function (m) {
+        if (!seen[m.at + '|' + m.score + '|' + m.total]) {
+          hist.push({ at: m.at, kind: 'mock', name: window.t ? t('p_hist_mock') : 'Mock', score: m.score, total: m.total });
+        }
       });
     }
+    hist.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
     renderHistory(hist);
   };
   // Khách: đọc ngay từ localStorage (script chính cũng sẽ gọi lại khi auth xong)

@@ -298,6 +298,10 @@
             if (Array.isArray(raw.mockHistory)) out.mockHistory = raw.mockHistory;
             if (raw.wrong && typeof raw.wrong === 'object') out.wrong = raw.wrong;
             if (Array.isArray(raw.vocabKnown)) out.vocabKnown = raw.vocabKnown; // giữ từ vựng đã thuộc (tu-vung.html)
+            // Giấy chibi: lịch sử lượt làm đề + hoạt động theo ngày — giữ lại khi
+            // chuẩn hóa, tránh nộp thi thử ghi đè mất history/activity (như exam.js).
+            if (Array.isArray(raw.history)) out.history = raw.history;
+            if (raw.activity && typeof raw.activity === 'object') out.activity = raw.activity;
         }
         return out;
     }
@@ -321,8 +325,13 @@
     // giống exam.js — câu bỏ trống không vào sổ).
     function recordAttempt(score, total, wrongAnswered) {
         if (!progressReady || !progStore) return;
-        PROG.mockHistory.unshift({ at: Date.now(), score: score, total: total, mode: 'prometric' });
+        const at = Date.now();
+        PROG.mockHistory.unshift({ at: at, score: score, total: total, mode: 'prometric' });
         if (PROG.mockHistory.length > 20) PROG.mockHistory.length = 20;
+        // Lịch sử luyện đề trang chủ: ghi thêm 1 dòng như exam.js (tối đa 50).
+        if (!Array.isArray(PROG.history)) PROG.history = [];
+        PROG.history.unshift({ at: at, kind: 'mock', name: (window.t ? t('p_hist_mock') : 'Thi thử'), score: score, total: total, set: 'prometric' });
+        if (PROG.history.length > 50) PROG.history.length = 50;
         (wrongAnswered || []).forEach(q => deckAdd(q.__setKey, q.__qid));
         flushProgress();
     }

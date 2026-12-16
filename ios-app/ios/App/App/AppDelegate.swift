@@ -1,5 +1,7 @@
 import UIKit
 import Capacitor
+import FirebaseCore
+import FirebaseMessaging
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -7,8 +9,29 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // Firebase (Auth + Messaging dung chung): chi configure neu
+        // plugin chua tu configure, tranh crash "already configured".
+        if FirebaseApp.app() == nil {
+            FirebaseApp.configure()
+        }
+        // Dang ky nhan APNs token. Lenh nay KHONG hien hop xin quyen;
+        // hop xin quyen chi hien khi nguoi dung bam "Bat thong bao"
+        // (push.js -> FirebaseMessaging.requestPermissions()).
+        application.registerForRemoteNotifications()
         return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        // Chuyen APNs token cho FCM de doi ra FCM token cho push.js.
+        // (Firebase swizzling cung lam viec nay; gan lai vo hai va
+        // giu dung khi sau nay tat FirebaseAppDelegateProxyEnabled.)
+        Messaging.messaging().apnsToken = deviceToken
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        // Khong dang ky duoc (vd chua bat capability Push / chay
+        // simulator): app van chay binh thuong, chi la khong co push.
+        print("APNs registration failed: \(error.localizedDescription)")
     }
 
     func applicationWillResignActive(_ application: UIApplication) {

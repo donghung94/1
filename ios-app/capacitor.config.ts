@@ -21,6 +21,11 @@ const config: CapacitorConfig = {
       skipNativeAuth: false,
       providers: ['google.com', 'apple.com'],
     },
+    // Push (FCM): dang mo app thi chi badge + tieng, khong bat banner
+    // che man hinh lam bai. Muon banner thi them 'alert' vao day.
+    FirebaseMessaging: {
+      presentationOptions: ['badge', 'sound'],
+    },
   },
 };
 

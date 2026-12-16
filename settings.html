@@ -114,6 +114,14 @@
         <p class="set-note" data-i18n="set_restore_note">Khôi phục giao dịch Apple trong app iOS (đổi máy / đăng nhập lại).</p>
     </div>
 
+    <!-- Thong bao day (push): nut bat/tat, khong tu xin quyen khi mo trang -->
+    <div class="step" id="push-section">
+        <h2 data-i18n="push_title">🔔 Thông báo</h2>
+        <p class="set-note" style="margin:0 0 12px" data-i18n="push_note">Nhận thông báo đẩy khi Admin trả lời chat hoặc có tin quan trọng.</p>
+        <button class="acct-btn" id="btn-push" type="button">🔔 Bật thông báo</button>
+        <p class="acct-msg" id="push-msg"></p>
+    </div>
+
     <!-- Hỗ trợ -->
     <div class="step" id="support-section">
         <h2 data-i18n="set_support_title">💬 Hỗ trợ</h2>
@@ -348,5 +356,35 @@
     });
 </script>
 
+<script type="module">
+    // Nut thong bao day: trang thai chua bat / da bat / bi chan / khong ho tro.
+    // Chi xin quyen khi nguoi dung bam nut (enablePush), khong tu xin khi mo trang.
+    import { initPush, getPushState, enablePush, disablePush } from "./push.js";
+    initPush();
+    const btn = document.getElementById('btn-push');
+    const msg = document.getElementById('push-msg');
+    const t = (k) => (window.I18N ? window.I18N.t(k) : k);
+    let state = 'disabled';
+    async function render() {
+        state = await getPushState().catch(() => 'unsupported');
+        msg.className = 'acct-msg';
+        if (state === 'enabled') { btn.textContent = t('push_enabled'); btn.disabled = false; msg.textContent = ''; }
+        else if (state === 'denied') { btn.textContent = t('push_enable'); btn.disabled = false; msg.textContent = t('push_denied'); }
+        else if (state === 'ios-needs-install') { btn.textContent = t('push_enable'); btn.disabled = false; msg.textContent = t('push_ios_install'); }
+        else if (state === 'unsupported') { btn.textContent = t('push_enable'); btn.disabled = true; msg.textContent = t('push_unsupported'); }
+        else { btn.textContent = t('push_enable'); btn.disabled = false; msg.textContent = ''; }
+    }
+    btn.addEventListener('click', async () => {
+        btn.disabled = true; btn.textContent = t('push_working');
+        const r = (state === 'enabled') ? await disablePush() : await enablePush();
+        await render();
+        if (r && r.ok && r.saved === false) msg.textContent = t('push_need_login');
+        else if (r && !r.ok && r.state === 'disabled') { msg.textContent = t('push_error'); msg.className = 'acct-msg err'; }
+    });
+    // Doi ngon ngu xong thi ve lai nhan nut theo ngon ngu moi
+    const grid = document.getElementById('lang-grid');
+    if (grid) grid.addEventListener('click', () => setTimeout(render, 50));
+    render();
+</script>
 </body>
 </html>

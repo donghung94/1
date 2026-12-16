@@ -44,7 +44,12 @@
         .set-link{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 2px;border-top:1px dashed var(--line);font-size:14.5px;font-weight:700;color:var(--ink);text-decoration:none}
         .set-link:first-of-type{border-top:none}
         .set-link .arr{color:var(--ink-3);font-weight:800}
+        .lang-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:11px 2px;border:none;border-top:none;background:none;font-family:inherit;font-size:14.5px;font-weight:700;color:var(--ink);cursor:pointer;text-align:left}
+        .lang-bar .lang-cur{color:#2E7D32;font-weight:800;white-space:nowrap}
+        .lang-bar .arr{color:var(--ink-3);font-weight:800;transition:transform .18s}
+        .lang-bar.open .arr{transform:rotate(90deg)}
         .lang-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 6px}
+        .lang-grid[hidden]{display:none}
         .lang-opt{padding:10px 8px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-family:inherit;font-weight:700;font-size:13.5px;cursor:pointer;color:var(--ink)}
         .lang-opt.on{border-color:#43A047;background:#E8F3D6;color:#2E7D32}
         .set-switch{position:relative;width:50px;height:28px;flex:none;border-radius:999px;border:1.5px solid var(--line);background:#E7E7E0;cursor:pointer;padding:0}
@@ -100,8 +105,8 @@
     <!-- Học tập: ngôn ngữ / ngành-nhóm / mặc định làm bài (bổ sung 2026-12-15) -->
     <div class="step" id="learn-section">
         <h2 data-i18n="set_learn_title">📚 Học tập</h2>
-        <div class="set-row" style="border-top:none"><span data-i18n="set_lang">🌐 Ngôn ngữ giao diện</span></div>
-        <div class="lang-grid" id="lang-grid"></div>
+        <button type="button" class="lang-bar" id="lang-bar" aria-expanded="false"><span data-i18n="set_lang">🌐 Ngôn ngữ giao diện</span><span class="lang-cur" id="lang-current"></span><span class="arr">›</span></button>
+        <div class="lang-grid" id="lang-grid" hidden></div>
         <a class="set-link" href="index.html?change=1"><span data-i18n="set_group_change">🏭 Đổi ngành / nhóm thi</span><span class="arr">›</span></a>
         <div class="set-row"><span data-i18n="set_defaults">Mặc định khi làm bài</span></div>
         <div class="set-row"><span data-i18n="set_tgl_furigana">あ Furigana trên chữ Hán</span><button type="button" class="set-switch" id="tgl-furigana" aria-label="furigana"></button></div>
@@ -162,19 +167,30 @@
     const LANGS = [['vi','🇻🇳 Tiếng Việt'],['id','🇮🇩 Indonesia'],['en','🇬🇧 English'],['zh','🇨🇳 中文简体'],['tl','🇵🇭 Tagalog'],['my','🇲🇲 မြန်မာ'],['ne','🇳🇵 नेपाली'],['km','🇰🇭 ខ្មែរ']];
     (function wireLang() {
         const grid = document.getElementById('lang-grid');
+        const bar = document.getElementById('lang-bar');
+        const curLabel = document.getElementById('lang-current');
         if (!grid || !window.I18N) return;
+        const nameOf = code => (LANGS.find(([c]) => c === code) || [code, code])[1];
+        const setOpen = open => {
+            grid.hidden = !open;
+            if (bar) { bar.classList.toggle('open', open); bar.setAttribute('aria-expanded', String(open)); }
+        };
+        if (bar) bar.addEventListener('click', () => setOpen(grid.hidden));
         LANGS.forEach(([code, label]) => {
             const b = document.createElement('button');
             b.type = 'button'; b.className = 'lang-opt'; b.textContent = label; b.dataset.lang = code;
             b.addEventListener('click', async () => {
                 window.I18N.setLang(code); // ghi app_lang + vẽ lại chữ
                 grid.querySelectorAll('.lang-opt').forEach(x => x.classList.toggle('on', x.dataset.lang === code));
+                if (curLabel) curLabel.textContent = nameOf(code);
+                setOpen(false);
                 if (window.__tkSaveLang) window.__tkSaveLang(code);
             });
             grid.appendChild(b);
         });
         const cur = window.I18N.getLang();
         grid.querySelectorAll('.lang-opt').forEach(x => x.classList.toggle('on', x.dataset.lang === cur));
+        if (curLabel) curLabel.textContent = nameOf(cur);
     })();
     (function wireToggles() {
         // Dùng đúng khóa localStorage trang làm bài đang dùng

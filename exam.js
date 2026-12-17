@@ -175,7 +175,7 @@
     }));
 
     if (isShuffleActive && !noShuffle) shuffle(opts);
-    return { ...q, qid, options: opts };
+    return { ...q, qid, bankIdx, options: opts };
   }
   let questions = sourceQuestions.map((q, bankIdx) => buildQ(q, bankIdx, false));
 
@@ -583,15 +583,24 @@
 
   // ================== VIDEO GIẢI THÍCH (Cloudflare R2) ==================
   // window.QUESTION_VIDEOS (video-map.js): khóa "<setKey>|<bank id>" -> Drive file ID.
-  // Chỉ lý thuyết bộ 1-6 có video. Định danh câu lấy qua deckIdentityOf (dùng chung
-  // cho đề thường / sổ câu sai / đề ngẫu nhiên) nên câu thực hành không bao giờ
-  // dính video dù trùng id. Trang thi thử Prometric là file riêng, không nhúng.
+  // Lý thuyết bộ 1-6 + thực hành 3 nhóm có video (2026-12-17). Định danh câu lấy
+  // qua deckIdentityOf (dùng chung đề thường / sổ câu sai / đề ngẫu nhiên).
+  // Trang thi thử Prometric là file riêng, không nhúng.
   function videoEmbedHTML(q) {
     if (!window.QUESTION_VIDEOS) return "";
     let ident = null;
     try { ident = deckIdentityOf(q); } catch (e) { ident = null; }
-    if (!ident || !ident.qid || ident.qid.indexOf("id:") !== 0) return "";
-    const vid = window.QUESTION_VIDEOS[ident.setKey + "|" + ident.qid.slice(3)];
+    if (!ident || !ident.qid) return "";
+    // id:<bank id> -> "<bank id>" (lý thuyết); ix:<vị trí trong bộ> -> "ix<vị trí>"
+    // (thực hành g1/g2 không có id, g3 id trùng giữa các bộ nên dùng vị trí).
+    const suffixes = [];
+    if (ident.qid.indexOf("id:") === 0) suffixes.push(ident.qid.slice(3));
+    if (ident.qid.indexOf("ix:") === 0) suffixes.push("ix" + ident.qid.slice(3));
+    // bankIdx chỉ đúng bộ nguồn khi làm đề thường/sổ câu sai; đề ngẫu nhiên
+    // bankIdx là vị trí trong đề trộn nên không dùng (tránh dính video câu khác).
+    if (typeof q.bankIdx === "number" && (IS_DECK || ident.setKey === SET_KEY)) suffixes.push("ix" + q.bankIdx);
+    let vid = null;
+    for (const suf of suffixes) { vid = window.QUESTION_VIDEOS[ident.setKey + "|" + suf]; if (vid) break; }
     if (!vid) return "";
     // Nút gọn "Xem video giải thích" ở đầu câu hỏi (cho gọn trang):
     // bấm vào mở LỚP PHỦ phát video toàn màn hình ngay trong trang/app

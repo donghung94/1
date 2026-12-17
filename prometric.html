@@ -84,9 +84,8 @@
         .btn-icon { background: none; border: 1px solid #777; color: white; border-radius: 50%; width: 38px; height: 38px; cursor: pointer; }
         .btn-jp { background: var(--pro-green); color: white; border: none; padding: 10px 18px; border-radius: 4px; font-weight: bold; font-size: 14px; min-width: 80px; }
 
-        #result-screen { display: none; position: fixed; inset: 0; background: #fff; z-index: 10000; overflow-y: auto; }
+        #result-screen { display: none; position: fixed; inset: 0; z-index: 10000; overflow-y: auto; background: #F4F8EC; background-image: repeating-linear-gradient(#F4F8EC 0 31px, #DCE8C8 31px 32px); font-family: "Be Vietnam Pro","Noto Sans JP",sans-serif; color: #37451F; }
         .result-header { position: sticky; top: 0; background: var(--pro-dark); padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 10px; display: flex; justify-content: space-between; z-index: 10001; }
-        #result-screen .result-body { padding: 20px 20px calc(96px + env(safe-area-inset-bottom, 0px)); }
         .tk-bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10002; display: flex; background: rgba(255,253,246,.98); border-top: 1.5px solid #B5CC8C; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -4px 16px rgba(55,69,31,.10); font-family: "Be Vietnam Pro","Noto Sans JP",sans-serif; }
         .tbn-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px; border-radius: 12px; text-decoration: none; color: #5A5A55; font-size: 11.5px; font-weight: 700; }
         .tbn-item .tbn-ico { font-size: 21px; line-height: 1.15; }
@@ -112,6 +111,38 @@
         .part-chip { display: inline-block; background: var(--pro-dark); color: #fff; font-size: 12px; padding: 2px 8px; border-radius: 999px; vertical-align: middle; }
         .src-label { color: #8B8B84; font-size: 13px; }
         #score-parts { text-align: center; font-size: 17px; line-height: 1.9; margin-bottom: 8px; }
+        #result-screen .result-body { max-width: 640px; margin: 0 auto; padding: 18px 16px calc(104px + env(safe-area-inset-bottom, 0px)); }
+        .p-result-head{background:#2E7D32;color:#fff;border-radius:18px;padding:14px 16px;text-align:center;border-bottom:3px dashed #33691E;margin-bottom:16px}
+        .p-result-head .p-result-title{font-size:18px;font-weight:800;letter-spacing:.5px}
+        .p-result-head .p-result-sub{font-size:12px;opacity:.92;margin-top:2px}
+        .p-ring-card{background:#FFFDF6;border:2px solid #C9D9A8;border-radius:22px;padding:18px;box-shadow:3px 4px 0 #C9D9A8;margin-bottom:16px;display:flex;gap:16px;align-items:center}
+        .p-ring{width:104px;height:104px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;background:conic-gradient(#43A047 0%,#E4EFD2 0%)}
+        .p-ring-inner{width:80px;height:80px;border-radius:50%;background:#FFFDF6;display:flex;flex-direction:column;align-items:center;justify-content:center}
+        .p-ring-pct{font-size:24px;font-weight:800;color:#2E7D32}
+        .p-ring-label{font-size:10.5px;color:#7A8B57}
+        .p-bubble{flex:1;background:#EEF5DF;border:1.5px dashed #B5CC8C;border-radius:16px;padding:13px;font-size:13.5px;line-height:1.6}
+        .p-bubble .p-bubble-cheer{color:#2E7D32;font-weight:700;margin-top:6px}
+        .p-stats{background:#FFFDF6;border:2px solid #C9D9A8;border-radius:22px;padding:18px;box-shadow:3px 4px 0 #C9D9A8;margin-bottom:16px}
+        .p-stats-title{font-size:16px;font-weight:800;margin-bottom:13px}
+        .p-stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+        .p-stat{border-radius:16px;padding:14px;display:flex;gap:11px;align-items:center;border:1.5px solid}
+        .p-stat .p-stat-ico{width:38px;height:38px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;flex:none}
+        .p-stat .p-stat-label{font-size:12.5px}.p-stat .p-stat-num{font-size:18px;font-weight:800}
+        .p-stat.ok{background:#E8F5E9;border-color:#A5D6A7}.p-stat.ok .p-stat-ico{background:#43A047}
+        .p-stat.bad{background:#FFEBEE;border-color:#EF9A9A}.p-stat.bad .p-stat-ico{background:#E53935}
+        .p-stat.skip{background:#FFF8E1;border-color:#FFE082}.p-stat.skip .p-stat-ico{background:#F9A825}
+        .p-stat.total{background:#ECEFF1;border-color:#B0BEC5}.p-stat.total .p-stat-ico{background:#78909C}
+        .p-overview-bar{height:15px;border-radius:999px;overflow:hidden;display:flex;border:1.5px solid #C9D9A8}
+        .p-overview-legend{display:flex;justify-content:space-between;font-size:12px;margin-top:9px;color:#5B6B3F;flex-wrap:wrap;gap:6px}
+        .p-parts-line{font-size:15px;line-height:1.9;text-align:center}
+        .p-result-btns{display:flex;gap:11px;flex-wrap:wrap;margin-bottom:16px}
+        .p-result-btns .p-btn-amber{flex:1.2;background:#E65100;color:#fff;text-align:center;font-weight:800;font-size:15px;border:none;border-radius:16px;padding:15px;box-shadow:0 4px 0 #BF360C;cursor:pointer;font-family:inherit}
+        .p-result-btns .p-btn-green{flex:1;background:#2E7D32;color:#fff;text-align:center;font-weight:800;font-size:15px;border:none;border-radius:16px;padding:15px;box-shadow:0 4px 0 #33691E;cursor:pointer;font-family:inherit;text-decoration:none}
+        .p-result-btns button:active,.p-result-btns a:active{transform:translateY(3px)}
+        .p-wrong-card{background:#FFFDF6;border:2px solid #EF9A9A;border-radius:22px;padding:18px;box-shadow:3px 4px 0 #EF9A9A;margin-bottom:14px;line-height:1.65}
+        .p-answer-line{border-radius:13px;padding:11px 13px;font-size:14.5px;display:flex;gap:10px;align-items:baseline;margin-top:8px;line-height:1.65}
+        .p-answer-line.yours{background:#FFEBEE}.p-answer-line.right{background:#E8F5E9}
+
         #pass-line { text-align: center; font-size: 17px; font-weight: bold; margin-bottom: 26px; }
     </style>
     <script src="i18n.js"></script>
@@ -193,10 +224,45 @@
         <button onclick="location.reload()" style="background:var(--pro-green); color:white; border:none; padding:10px 16px; border-radius:4px; cursor:pointer;" data-i18n="pro_redo">🔄 Làm lại</button>
     </div>
     <div class="result-body">
-        <div id="score-percent" style="text-align:center; font-size:50px; color:red; font-weight:bold; margin:20px 0;">0%</div>
-        <div id="score-detail" style="text-align:center; font-size:18px; margin-bottom:30px;"></div>
-        <div id="score-parts"></div>
-        <div id="pass-line"></div>
+        <div class="p-result-head">
+            <div class="p-result-title" data-i18n="p_result_title">KẾT QUẢ BÀI THI 🎉</div>
+            <div class="p-result-sub" id="result-sub"></div>
+        </div>
+        <div class="p-ring-card">
+            <div class="p-ring" id="p-ring"><div class="p-ring-inner">
+                <div class="p-ring-pct" id="score-percent">0%</div>
+                <div class="p-ring-label" data-i18n="p_result_pct_label">Tỉ lệ đúng</div>
+            </div></div>
+            <div class="p-bubble">
+                <div id="pass-line"></div>
+                <div class="p-bubble-cheer" data-i18n="p_result_cheer">🌱 Kiên trì sẽ thành công!</div>
+            </div>
+        </div>
+        <div class="p-stats">
+            <div class="p-stats-title" id="score-detail"></div>
+            <div class="p-stats-grid">
+                <div class="p-stat ok"><div class="p-stat-ico">✓</div><div><div class="p-stat-label" data-i18n="p_stat_correct">Đúng</div><div class="p-stat-num" id="stat-correct">0</div></div></div>
+                <div class="p-stat bad"><div class="p-stat-ico">✕</div><div><div class="p-stat-label" data-i18n="p_stat_wrong">Sai</div><div class="p-stat-num" id="stat-wrong">0</div></div></div>
+                <div class="p-stat skip"><div class="p-stat-ico">?</div><div><div class="p-stat-label" data-i18n="p_stat_skip">Chưa làm</div><div class="p-stat-num" id="stat-skip">0</div></div></div>
+                <div class="p-stat total"><div class="p-stat-ico">▦</div><div><div class="p-stat-label" data-i18n="p_stat_total">Tổng</div><div class="p-stat-num" id="stat-total">0</div></div></div>
+            </div>
+        </div>
+        <div class="p-stats" id="parts-card" style="display:none">
+            <div class="p-parts-line" id="score-parts"></div>
+        </div>
+        <div class="p-stats">
+            <div class="p-stats-title" data-i18n="p_overview">Tổng quan</div>
+            <div class="p-overview-bar">
+                <div id="ov-ok" style="width:0%;background:#43A047"></div>
+                <div id="ov-bad" style="width:0%;background:#E53935"></div>
+                <div id="ov-skip" style="width:0%;background:#F9A825"></div>
+            </div>
+            <div class="p-overview-legend" id="ov-legend"></div>
+        </div>
+        <div class="p-result-btns">
+            <button type="button" class="p-btn-amber" onclick="location.reload()" data-i18n="pro_redo">🔄 Làm lại</button>
+            <a class="p-btn-green" href="index-xay-dung.html" data-i18n="p_home_btn">🏠 Về trang chủ</a>
+        </div>
         <div id="wrong-questions"></div>
     </div>
     <!-- Thanh điều hướng dưới (chỉ màn kết quả): Nâng cấp | Trang chủ | Cài đặt -->
@@ -596,11 +662,11 @@
     function wrongItemHTML(q, idxInPart) {
         const P = partData[q.__part - 1];
         const picked = P.answers[idxInPart];
-        return `<div style="padding:15px 0; border-bottom:1px solid #eee;">
-            <p><span class="part-chip">${partLabel(q.__part - 1)}</span> <b>${t('pro_q_label', { n: idxInPart + 1 })}</b> <span class="src-label">${sourceLabel(q)}</span><br>${convertFurigana(q.q)}</p>
-            ${q.img ? `<img src="${q.img}" style="width:100%; border-radius:5px; margin-bottom:15px; max-height:250px; object-fit:contain;">` : ''}
-            <p style="color:red">${t('pro_wrong')} ${picked !== null ? convertFurigana(q.options[picked]) : t('pro_not_chosen')}</p>
-            <p style="color:green">${t('pro_correct')} ${convertFurigana(q.options[q.answer])}</p>
+        return `<div class="p-wrong-card">
+            <p style="margin-top:0"><span class="part-chip">${partLabel(q.__part - 1)}</span> <b>${t('pro_q_label', { n: idxInPart + 1 })}</b> <span class="src-label">${sourceLabel(q)}</span><br>${convertFurigana(q.q)}</p>
+            ${q.img ? `<img src="${q.img}" style="width:100%; border-radius:12px; margin-bottom:12px; max-height:250px; object-fit:contain;">` : ''}
+            <div class="p-answer-line yours"><span style="font-weight:800;color:#C62828">✕ ${t('pro_wrong')}</span><span>${picked !== null ? convertFurigana(q.options[picked]) : t('pro_not_chosen')}</span></div>
+            <div class="p-answer-line right"><span style="font-weight:800;color:#2E7D32">✓ ${t('pro_correct')}</span><span>${convertFurigana(q.options[q.answer])}</span></div>
         </div>`;
     }
 
@@ -615,15 +681,40 @@
         return { correct: correct, total: P.questions.length, wrongAnswered: wrongAnswered };
     }
 
-    function showResults(percent, detail, partsHTML, passHTML, wrongHTML) {
+    function showResults(r) {
         document.getElementById('exam-ui').style.display = 'none';
         document.getElementById('inter-screen').style.display = 'none';
         document.getElementById('result-screen').style.display = 'block';
-        document.getElementById('score-percent').innerText = percent;
-        document.getElementById('score-detail').innerText = detail;
-        document.getElementById('score-parts').innerHTML = partsHTML || '';
-        document.getElementById('pass-line').innerHTML = passHTML || '';
-        document.getElementById('wrong-questions').innerHTML = wrongHTML || '';
+        document.getElementById('result-sub').innerText = t('pro_title') + ' · ' + t('p_questions_n', { n: r.total });
+        document.getElementById('score-detail').innerText = '📊 ' + t('result_score', { c: r.correct, n: r.total });
+        document.getElementById('stat-correct').innerText = r.correct;
+        document.getElementById('stat-wrong').innerText = r.wrong;
+        document.getElementById('stat-skip').innerText = r.skip;
+        document.getElementById('stat-total').innerText = r.total;
+        document.getElementById('parts-card').style.display = r.partsHTML ? '' : 'none';
+        document.getElementById('score-parts').innerHTML = r.partsHTML || '';
+        document.getElementById('pass-line').innerHTML = r.passHTML || (r.pct >= 60 ? t('p_result_pass_msg') : t('p_result_fail_msg'));
+        document.getElementById('wrong-questions').innerHTML = r.wrongHTML || ('<div class="p-stats" style="text-align:center;font-weight:800">' + t('result_perfect') + '</div>');
+        const pctOf = (n) => r.total ? (n / r.total * 100) : 0;
+        document.getElementById('ov-ok').style.width = pctOf(r.correct) + '%';
+        document.getElementById('ov-bad').style.width = pctOf(r.wrong) + '%';
+        document.getElementById('ov-skip').style.width = pctOf(r.skip) + '%';
+        document.getElementById('ov-legend').innerHTML =
+            '<span>🟢 ' + t('p_stat_correct') + ': ' + r.correct + ' (' + r.pct + '%)</span>' +
+            '<span>🔴 ' + t('p_stat_wrong') + ': ' + r.wrong + '</span>' +
+            '<span>🟡 ' + t('p_stat_skip') + ': ' + r.skip + '</span>';
+        const ring = document.getElementById('p-ring');
+        const pctEl = document.getElementById('score-percent');
+        let cur = 0;
+        const step = () => {
+            cur += Math.max(1, r.pct / 30);
+            if (cur >= r.pct) cur = r.pct;
+            pctEl.innerText = Math.round(cur) + '%';
+            ring.style.background = 'conic-gradient(#43A047 0% ' + cur + '%, #E4EFD2 ' + cur + '% 100%)';
+            if (cur < r.pct) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+        document.getElementById('result-screen').scrollTop = 0;
         window.scrollTo(0, 0);
     }
 
@@ -644,7 +735,9 @@
             }
         });
         recordAttempt(correct, scope.length, wrongAnswered);
-        showResults(Math.round(correct / scope.length * 100) + '%', `正解: ${correct} / ${scope.length}`, '', '', html);
+        const skipC = scope.filter((q, i) => P.answers[i] === null || P.answers[i] === undefined).length;
+        showResults({ correct: correct, total: scope.length, wrong: scope.length - correct - skipC, skip: skipC,
+            pct: Math.round(correct / scope.length * 100), partsHTML: '', passHTML: '', wrongHTML: html });
     }
 
     // Kết thúc trọn bài: điểm từng phần + tổng 65 câu + mốc đạt 60% (khớp Chặng 4
@@ -667,8 +760,10 @@
             `${t('pro_result_theory', { a: g1.correct, n: g1.total })}<br>` +
             `${t('pro_result_practice', { a: g2.correct, n: g2.total })}<br>` +
             `<b>${t('pro_result_total', { a: totalCorrect, n: totalQ, p: pct })}</b>`;
-        const passHTML = `${t('pro_pass_mark', { p: 60 })} — ${pct >= 60 ? t('pro_pass') : t('pro_not_pass')}`;
-        showResults(pct + '%', `正解: ${totalCorrect} / ${totalQ}`, partsHTML, passHTML, html);
+        const passHTML = `${t('pro_pass_mark', { p: 60 })}<br>${pct >= 60 ? t('pro_pass') : t('pro_not_pass')}`;
+        const skipT = [0, 1].reduce((acc, p) => acc + partData[p].answers.filter(a => a === null || a === undefined).length, 0);
+        showResults({ correct: totalCorrect, total: totalQ, wrong: totalQ - totalCorrect - skipT, skip: skipT,
+            pct: pct, partsHTML: partsHTML, passHTML: passHTML, wrongHTML: html });
     }
 
     refreshStartScreen();
